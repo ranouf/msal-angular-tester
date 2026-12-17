@@ -30,7 +30,7 @@ jobs:
             --jq '.[] | select(.user.login == "dependabot[bot]" and .base.ref == "main" and (.head.ref | test("dependency[-_]batch"))) | .number'); do
             state=$(gh pr view "$pr" --json mergeStateStatus --jq '.mergeStateStatus')
             check=$(gh pr view "$pr" --json statusCheckRollup \
-              --jq '[.statusCheckRollup[]? | select(.name == "validate") | .conclusion] | last // empty')
+              --jq '[.statusCheckRollup[]? | select(.name | startswith("validate (")) | .conclusion] | if any(. == "FAILURE") then "FAILURE" else "SUCCESS" end')
             if [[ "$state" != 'BEHIND' ]] || [[ "$check" == 'FAILURE' ]]; then
               continue
             fi
