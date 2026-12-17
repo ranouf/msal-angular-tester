@@ -2,6 +2,21 @@
 
 Test an Angular application that uses the real `MsalService`, `MsalGuard`, `MsalInterceptor`, `MsalBroadcastService`, and `MsalRedirectComponent`, without contacting Microsoft Entra ID. The package replaces only the `MSAL_INSTANCE` injection token with a programmable `IPublicClientApplication` implementation.
 
+The repository contains an Angular Package Format [npm package](https://www.npmjs.com/package/msal-angular-tester), a [working sample application](apps/example), and CI that tests the built package in a separate Angular consumer. The [release workflow](.github/workflows/release.yml) publishes validated merges to `main` through npm Trusted Publishing once the connection is configured.
+
+## Workspace
+
+- [`packages/angular`](packages/angular): public library, npm README, and optional Playwright entrypoint.
+- [`apps/example`](apps/example): real MSAL configuration for production and a separate test provider for browser tests.
+- [`tests/e2e`](tests/e2e): Playwright coverage of the real guard, interceptor, protected route, and local test API.
+- [`docs/TESTING.md`](docs/TESTING.md): sample instructions and validation gates.
+- [`docs/AUTOMATION.md`](docs/AUTOMATION.md): PR validation, Dependabot, failure alerts, and repository settings.
+- [`docs/RELEASING.md`](docs/RELEASING.md): versioning, trusted publishing, retry, and public artifact verification.
+- [`docs/MIGRATING.md`](docs/MIGRATING.md): consumer upgrade guidance.
+- [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md): 1.0.0 evidence and pending release checks.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CHANGELOG.md](CHANGELOG.md) for the contributor process, private vulnerability reports, and release changes.
+
 ## Compatibility
 
 | Package                      | Supported range |
@@ -58,8 +73,15 @@ import { installMsalTesting } from 'msal-angular-tester/playwright';
 
 test('protected page', async ({ page }) => {
   await installMsalTesting(page, {
-    account: {/* a typed AccountInfo */} as AccountInfo,
-    tokenUrl: 'http://127.0.0.1:4300/test-token',
+    account: {
+      homeAccountId: 'e2e-home',
+      localAccountId: 'e2e-local',
+      environment: 'login.microsoftonline.com',
+      tenantId: 'e2e-tenant',
+      username: 'e2e@example.invalid',
+      idTokenClaims: {},
+    },
+    tokenUrl: '/test-token',
   });
   await page.goto('/protected');
 });
@@ -87,6 +109,6 @@ Both tools provide controllable authentication outcomes. This package targets An
 
 ## Development and release
 
-Use Node 24 and npm 11. `npm ci`, `npm run build`, `npm test`, `npm run test:example`, `npm run build:example`, `npm run check:production`, `npm run test:consumer`, and `npm run test:e2e` validate the project. The release workflow starts at `1.0.0` and then follows the NtumUI version formula. See [releasing](docs/RELEASING.md). Configure npm trusted publishing for the GitHub repository and `release.yml` workflow before the first release. Document changes in `CHANGELOG.md`.
+Use Node 24 and npm 11. Run `npm ci`, then the checks in [CONTRIBUTING.md](CONTRIBUTING.md). The PR workflow runs the full matrix, including Playwright. The initial `1.0.0` was submitted manually to npm; see [releasing](docs/RELEASING.md) for its public verification and the NtumUI version formula. Document public changes in `CHANGELOG.md`.
 
 MIT licensed.

@@ -58,14 +58,21 @@ import { installMsalTesting } from 'msal-angular-tester/playwright';
 
 test('protected page', async ({ page }) => {
   await installMsalTesting(page, {
-    account: {/* a typed AccountInfo */} as AccountInfo,
-    tokenUrl: 'http://127.0.0.1:4300/test-token',
+    account: {
+      homeAccountId: 'e2e-home',
+      localAccountId: 'e2e-local',
+      environment: 'login.microsoftonline.com',
+      tenantId: 'e2e-tenant',
+      username: 'e2e@example.invalid',
+      idTokenClaims: {},
+    },
+    tokenUrl: '/test-token',
   });
   await page.goto('/protected');
 });
 ```
 
-The helper uses `addInitScript`; it does not intercept API requests. The application's e2e provider reads `window.__msalAngularTester` at bootstrap and calls `provideMsalTesting`. The [example provider](apps/example/src/app/auth.providers.e2e.ts) shows this. Configure Angular CLI `fileReplacements` for a dedicated e2e build, as in [angular.json](angular.json). The production build uses [the real provider](apps/example/src/app/auth.providers.ts). `npm run check:production` scans the built production JavaScript for test code markers.
+The helper uses `addInitScript`; it does not intercept API requests. The application's e2e provider reads `window.__msalAngularTester` at bootstrap and calls `provideMsalTesting`. The [example provider](https://github.com/ranouf/msal-angular-tester/blob/main/apps/example/src/app/auth.providers.e2e.ts) shows this. Configure Angular CLI `fileReplacements` for a dedicated e2e build, as in [angular.json](https://github.com/ranouf/msal-angular-tester/blob/main/angular.json). The production build uses [the real provider](https://github.com/ranouf/msal-angular-tester/blob/main/apps/example/src/app/auth.providers.ts). The repository's `npm run check:production` scans the built production JavaScript for test code markers.
 
 ## Supported client methods
 
@@ -87,6 +94,6 @@ Both tools provide controllable authentication outcomes. This package targets An
 
 ## Development and release
 
-Use Node 24 and npm 11. `npm ci`, `npm run build`, `npm test`, `npm run test:example`, `npm run build:example`, `npm run check:production`, `npm run test:consumer`, and `npm run test:e2e` validate the project. The release workflow starts at `1.0.0` and then follows the NtumUI version formula. See [releasing](docs/RELEASING.md). Configure npm trusted publishing for the GitHub repository and `release.yml` workflow before the first release. Document changes in `CHANGELOG.md`.
+The [repository](https://github.com/ranouf/msal-angular-tester) includes the sample app, contribution guide, validation workflows, release procedure, and changelog. Use Node 24 and npm 11 for repository development. The initial `1.0.0` was submitted manually to npm; later versions follow the NtumUI version formula through the release workflow.
 
 MIT licensed.

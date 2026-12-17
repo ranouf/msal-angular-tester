@@ -1,3 +1,36 @@
-# Contributing
+# Contributing to msal-angular-tester
 
-Use Node 24 and npm 11. Run `npm ci`, `npm run build`, `npm test`, `npm run lint`, `npm run build:example`, `npm run check:production`, and `npm run test:e2e` before a pull request. Keep MSAL Angular services real and add a regression test for each changed event sequence. Contributions are licensed under MIT.
+Discuss large public API changes in an issue before implementation.
+
+## Setup and checks
+
+Use Node 24 and npm 11. Run `npm ci` from the repository root. The library is in `packages/angular`; the working Angular sample is in `apps/example`.
+
+Run the same checks as the PR workflow:
+
+```sh
+npm run format:check
+npm run lint
+npm run build
+npm run check:package
+node --test tests/release-version.test.mjs
+npm run test:consumer
+npm test
+npm run test:example
+npm run build:example
+npm run check:production
+npx playwright install chromium
+npm run test:e2e
+```
+
+Run package and consumer checks in sequence because both use `dist/msal-angular-tester`. The consumer installs the packed package in a fresh Angular app. See [testing](docs/TESTING.md) for the purpose of each gate.
+
+## Testing client changes
+
+Keep Angular's real MSAL service, guard, interceptor, broadcast service, and redirect component. Replace only `MSAL_INSTANCE`. Add unit coverage for public scenarios and event ordering. For browser bootstrap, guard, interceptor, or token changes, update the sample and Playwright coverage. Keep the e2e provider behind the Angular file replacement and check that test code is absent from the production bundle.
+
+Document public behavior and migration steps. Never add real credentials or production tokens to fixtures. Use English for identifiers, comments, commits, and PR descriptions. Preserve unrelated changes.
+
+## Pull requests
+
+Keep each PR focused. Explain the user-visible change, public API and compatibility impact, and checks run. Follow the [PR template](.github/PULL_REQUEST_TEMPLATE.md). By contributing, you agree that your contribution is licensed under [MIT](LICENSE). Report security issues privately as described in [SECURITY.md](SECURITY.md).
