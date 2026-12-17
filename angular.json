@@ -1,0 +1,66 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": { "packageManager": "npm" },
+  "projects": {
+    "msal-angular-tester": {
+      "projectType": "library",
+      "root": "packages/angular",
+      "sourceRoot": "packages/angular/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:library",
+          "options": { "tsConfig": "packages/angular/tsconfig.lib.json" },
+          "configurations": {
+            "development": { "compilationMode": "full", "declarationMap": true },
+            "production": {}
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": { "tsConfig": "packages/angular/tsconfig.spec.json" }
+        }
+      }
+    },
+    "example": {
+      "projectType": "application",
+      "root": "apps/example",
+      "sourceRoot": "apps/example/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/example/src/main.ts",
+            "tsConfig": "apps/example/tsconfig.app.json",
+            "index": "apps/example/src/index.html"
+          },
+          "configurations": {
+            "production": { "outputHashing": "all" },
+            "development": {},
+            "e2e": {
+              "fileReplacements": [
+                {
+                  "replace": "apps/example/src/app/auth.providers.ts",
+                  "with": "apps/example/src/app/auth.providers.e2e.ts"
+                }
+              ]
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "proxyConfig": "apps/example/proxy.conf.json" },
+          "configurations": { "e2e": { "buildTarget": "example:build:e2e" } },
+          "defaultConfiguration": "e2e"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": { "tsConfig": "apps/example/tsconfig.spec.json" }
+        }
+      }
+    }
+  }
+}
