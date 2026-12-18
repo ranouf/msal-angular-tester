@@ -6,9 +6,7 @@ import process from 'node:process';
 
 const root = resolve(import.meta.dirname, '..');
 const publicVersion = process.argv[2];
-const packageSpec = publicVersion
-  ? `msal-angular-tester@${publicVersion}`
-  : join(root, 'dist', 'msal-angular-tester');
+const packageSpec = publicVersion || join(root, 'dist', 'msal-angular-tester');
 const temporary = await mkdtemp(join(tmpdir(), 'msal-angular-tester-consumer-'));
 const run = (command, args) => {
   const result = spawnSync(command, args, {
