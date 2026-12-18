@@ -1,0 +1,109 @@
+name: Publish npm release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to retry (vX.Y.Z)
+        required: false
+        type: string
+
+concurrency:
+  group: msal-angular-tester-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm ci
+      - name: Determine release version
+        id: release
+        shell: bash
+        env:
+          RETRY_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$RETRY_TAG" ]]; then
+            [[ "$RETRY_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected vX.Y.Z tag"; exit 1; }
+            git rev-parse "refs/tags/$RETRY_TAG" >/dev/null
+            version="${RETRY_TAG#v}"
+            tag="$RETRY_TAG"
+          else
+            [[ "$GITHUB_REF" == 'refs/heads/main' ]] || { echo 'Releases must start from main'; exit 1; }
+            version=$(node scripts/release-version.mjs)
+            tag="v$version"
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              [[ "$(git rev-parse "refs/tags/$tag")" == "$(git rev-parse HEAD)" ]] || {
+                echo "Release tag $tag points to another commit" >&2
+                exit 1
+              }
+              echo "tag_exists=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - run: node --test tests/release-version.test.mjs
+      - name: Set package version
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: node scripts/set-release-version.mjs "$RELEASE_VERSION"
+      - run: npm run build
+      - run: npm run check:package
+      - run: npm test
+      - name: Tag validated release
+        if: steps.release.outputs.tag_exists != 'true'
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          git tag "$RELEASE_TAG"
+          git push origin "refs/tags/$RELEASE_TAG"
+      - id: published
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          if npm view "msal-angular-tester@$RELEASE_VERSION" version --json >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.published.outputs.exists != 'true'
+        run: npm publish ./dist/msal-angular-tester --access public --provenance
+      - name: Wait for public registry version
+        env:
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          for attempt in {1..180}; do
+            if npm view "msal-angular-tester@$RELEASE_VERSION" version --prefer-online >/dev/null 2>&1; then
+              exit 0
+            fi
+            echo "Waiting for npm processing ($attempt/180)"
+            sleep 10
+          done
+          echo "msal-angular-tester@$RELEASE_VERSION is not visible on npm" >&2
+          exit 1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:public-consumer -- "${{ steps.release.outputs.version }}"
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --title "MSAL Angular Tester $RELEASE_TAG" --generate-notes --verify-tag
+          fi

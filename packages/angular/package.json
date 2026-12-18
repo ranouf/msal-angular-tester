@@ -1,0 +1,32 @@
+{
+  "name": "msal-angular-tester",
+  "version": "1.0.0",
+  "description": "Test real MSAL Angular services with a programmable public client application",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ranouf/msal-angular-tester.git"
+  },
+  "bugs": "https://github.com/ranouf/msal-angular-tester/issues",
+  "license": "MIT",
+  "keywords": [
+    "angular",
+    "msal",
+    "testing",
+    "playwright",
+    "entra"
+  ],
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@angular/core": "^22.0.0",
+    "@angular/common": "^22.0.0",
+    "@angular/router": "^22.0.0",
+    "@azure/msal-angular": "^6.0.0",
+    "@azure/msal-browser": "^5.17.0"
+  },
+  "sideEffects": false
+}

@@ -1,0 +1,137 @@
+name: Auto-merge validated updates
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 10 * * *'
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh-outdated:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Ask Dependabot to rebase outdated branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REBASE_TOKEN: ${{ secrets.DEPENDABOT_REBASE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pr in $(gh api "repos/$GH_REPO/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.user.login == "dependabot[bot]" and .base.ref == "main" and (.head.ref | test("dependency[-_]batch"))) | .number'); do
+            state=$(gh pr view "$pr" --json mergeStateStatus --jq '.mergeStateStatus')
+            check=$(gh pr view "$pr" --json statusCheckRollup \
+              --jq '[.statusCheckRollup[]? | select(.name | startswith("validate (")) | .conclusion] | if any(. == "FAILURE") then "FAILURE" else "SUCCESS" end')
+            if [[ "$state" != 'BEHIND' ]] || [[ "$check" == 'FAILURE' ]]; then
+              continue
+            fi
+            head=$(gh pr view "$pr" --json headRefOid --jq '.headRefOid')
+            request="<!-- msal-angular-tester-rebase-head:$head -->"
+            previous=$(gh api "repos/$GH_REPO/issues/$pr/comments?per_page=100" \
+              --jq "[.[] | select(.body | contains(\"$request\"))] | length")
+            if [[ "$previous" -gt 0 ]]; then
+              echo "Dependabot PR #$pr is still behind after a rebase request for $head." >&2
+              exit 1
+            fi
+            if [[ -z "$REBASE_TOKEN" ]]; then
+              echo 'Configure DEPENDABOT_REBASE_TOKEN to request Dependabot rebases.' >&2
+              exit 1
+            fi
+            GH_TOKEN="$REBASE_TOKEN" gh pr comment "$pr" --body "@dependabot rebase
+
+            $request"
+          done
+
+  merge-and-deploy:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.event == 'pull_request' ||
+       github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Merge only the current validated Dependabot head
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REBASE_TOKEN: ${{ secrets.DEPENDABOT_REBASE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pr=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls" \
+            --jq '[.[] | select(.state == "open") | .number][0] // empty')
+          if [[ -z "$pr" ]]; then
+            echo 'No open pull request was associated with this run.'
+            exit 0
+          fi
+          author=$(gh api "repos/$GH_REPO/pulls/$pr" --jq '.user.login')
+          base=$(gh pr view "$pr" --json baseRefName --jq '.baseRefName')
+          branch=$(gh pr view "$pr" --json headRefName --jq '.headRefName')
+          current=$(gh pr view "$pr" --json headRefOid --jq '.headRefOid')
+          if [[ "$author" != 'dependabot[bot]' ]] || [[ "$base" != 'main' ]] ||
+             ! [[ "$branch" =~ dependency[-_]batch ]] || [[ "$current" != "$HEAD_SHA" ]]; then
+            echo 'The validated commit is not the current head of a grouped Dependabot PR to main.'
+            exit 0
+          fi
+          state='UNKNOWN'
+          for attempt in {1..12}; do
+            state=$(gh pr view "$pr" --json mergeStateStatus --jq '.mergeStateStatus')
+            if [[ "$state" != 'UNKNOWN' ]]; then break; fi
+            sleep 5
+          done
+          request_rebase() {
+            local request="<!-- msal-angular-tester-rebase-head:$HEAD_SHA -->"
+            local previous
+            previous=$(gh api "repos/$GH_REPO/issues/$pr/comments?per_page=100" \
+              --jq "[.[] | select(.body | contains(\"$request\"))] | length")
+            if [[ "$previous" -gt 0 ]]; then
+              echo "Dependabot PR #$pr is still behind after a rebase request for $HEAD_SHA." >&2
+              exit 1
+            fi
+            if [[ -z "$REBASE_TOKEN" ]]; then
+              echo 'Configure DEPENDABOT_REBASE_TOKEN to request Dependabot rebases.' >&2
+              exit 1
+            fi
+            GH_TOKEN="$REBASE_TOKEN" gh pr comment "$pr" --body "@dependabot rebase
+
+            $request"
+          }
+          if [[ "$state" == 'BEHIND' ]]; then
+            request_rebase
+            exit 0
+          fi
+          if [[ "$state" != 'CLEAN' ]]; then
+            echo "PR #$pr cannot merge: $state." >&2
+            exit 1
+          fi
+          if ! gh pr merge "$pr" --squash; then
+            state=$(gh pr view "$pr" --json mergeStateStatus --jq '.mergeStateStatus')
+            if [[ "$state" == 'BEHIND' ]]; then
+              request_rebase
+              exit 0
+            fi
+            echo "PR #$pr failed to merge: $state." >&2
+            exit 1
+          fi
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+      - name: Dispatch release and documentation deployment
+        if: steps.merge.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh workflow run release.yml --ref main
+          gh workflow run dependabot-auto-merge.yml --ref main
