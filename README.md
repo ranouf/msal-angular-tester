@@ -1,0 +1,114 @@
+# msal-angular-tester
+
+Test an Angular application that uses the real `MsalService`, `MsalGuard`, `MsalInterceptor`, `MsalBroadcastService`, and `MsalRedirectComponent`, without contacting Microsoft Entra ID. The package replaces only the `MSAL_INSTANCE` injection token with a programmable `IPublicClientApplication` implementation.
+
+The repository contains an Angular Package Format [npm package](https://www.npmjs.com/package/msal-angular-tester), a [working sample application](apps/example), and CI that tests the built package in a separate Angular consumer. The [release workflow](.github/workflows/release.yml) publishes validated merges to `main` through npm Trusted Publishing once the connection is configured.
+
+## Workspace
+
+- [`packages/angular`](packages/angular): public library, npm README, and optional Playwright entrypoint.
+- [`apps/example`](apps/example): real MSAL configuration for production and a separate test provider for browser tests.
+- [`tests/e2e`](tests/e2e): Playwright coverage of the real guard, interceptor, protected route, and local test API.
+- [`docs/TESTING.md`](docs/TESTING.md): sample instructions and validation gates.
+- [`docs/AUTOMATION.md`](docs/AUTOMATION.md): PR validation, Dependabot, failure alerts, and repository settings.
+- [`docs/RELEASING.md`](docs/RELEASING.md): versioning, trusted publishing, retry, and public artifact verification.
+- [`docs/MIGRATING.md`](docs/MIGRATING.md): consumer upgrade guidance.
+- [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md): 1.0.0 evidence and pending release checks.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CHANGELOG.md](CHANGELOG.md) for the contributor process, private vulnerability reports, and release changes.
+
+## Compatibility
+
+| Package                      | Supported range |
+| ---------------------------- | --------------- |
+| Angular core, common, router | 22.x            |
+| `@azure/msal-angular`        | 6.x             |
+| `@azure/msal-browser`        | 5.17+           |
+
+MSAL Angular 6 supports Angular 22. MSAL Angular 5 belongs to the Angular 19–21 support line and is not claimed by this release.
+
+## Install
+
+```sh
+npm install -D msal-angular-tester
+```
+
+Install the peer packages used by your application as usual. The package ships no MSAL service replacement.
+
+## Unit tests
+
+```ts
+import { TestBed } from '@angular/core/testing';
+import { MsalService, MsalBroadcastService, MsalGuard, MsalInterceptor } from '@azure/msal-angular';
+import { provideMsalTesting, MsalTester } from 'msal-angular-tester';
+
+TestBed.configureTestingModule({
+  providers: [
+    provideMsalTesting(),
+    MsalService,
+    MsalBroadcastService,
+    MsalGuard,
+    MsalInterceptor,
+    // Keep your application's MSAL_GUARD_CONFIG and MSAL_INTERCEPTOR_CONFIG.
+  ],
+});
+const tester = TestBed.inject(MsalTester);
+tester.isLoggedIn();
+tester.acquireTokenSucceeds('test-token');
+```
+
+`MsalTester` provides `isLoggedIn(account?)`, `isLoggedOut()`, `loginSucceeds(account?)`, `loginFails(error?)`, `acquireTokenSucceeds(tokenSource)`, `acquireTokenRequiresInteraction()`, `acquireTokenFails(error)`, `tokenExpires()`, and `logoutSucceeds()`.
+
+`createTestAccount(overrides?)` and `createAuthenticationResult(account?, overrides?)` make typed MSAL values. The default account and token are fake and have no authentication value.
+
+`tokenSource` can be a literal string, a sync or async function returning a string, or `{ url: string }`. The URL is fetched when a token is acquired and its response body is used as the token. Your test host can issue a signed token for an API that validates it; this package neither signs nor validates tokens.
+
+## Playwright
+
+The optional `msal-angular-tester/playwright` entrypoint provides `installMsalTesting(page, options)`. Call it before `page.goto`:
+
+```ts
+import { test } from '@playwright/test';
+import { installMsalTesting } from 'msal-angular-tester/playwright';
+
+test('protected page', async ({ page }) => {
+  await installMsalTesting(page, {
+    account: {
+      homeAccountId: 'e2e-home',
+      localAccountId: 'e2e-local',
+      environment: 'login.microsoftonline.com',
+      tenantId: 'e2e-tenant',
+      username: 'e2e@example.invalid',
+      idTokenClaims: {},
+    },
+    tokenUrl: '/test-token',
+  });
+  await page.goto('/protected');
+});
+```
+
+The helper uses `addInitScript`; it does not intercept API requests. The application's e2e provider reads `window.__msalAngularTester` at bootstrap and calls `provideMsalTesting`. The [example provider](apps/example/src/app/auth.providers.e2e.ts) shows this. Configure Angular CLI `fileReplacements` for a dedicated e2e build, as in [angular.json](angular.json). The production build uses [the real provider](apps/example/src/app/auth.providers.ts). `npm run check:production` scans the built production JavaScript for test code markers.
+
+## Supported client methods
+
+`initialize`, `initializeWrapperLibrary`, `handleRedirectPromise`, popup and redirect login/logout/token acquisition, `acquireTokenSilent`, `ssoSilent`, account listing and lookup, active account access, event callback registration, account storage event toggles, logger access, navigation client setter, and configuration access. Unknown methods throw an explicit `not supported by msal-angular-tester` error.
+
+MSAL Browser 5 removed `LOGIN_START` and `LOGIN_FAILURE`; the test client emits `ACQUIRE_TOKEN_START` and `ACQUIRE_TOKEN_SUCCESS` or `ACQUIRE_TOKEN_FAILURE` around login, then `LOGIN_SUCCESS` when appropriate. This preserves the real broadcast service's interaction status handling.
+
+## Comparison with msal-react-tester
+
+Both tools provide controllable authentication outcomes. This package targets Angular dependency injection and its real guard/interceptor/broadcast services, and includes a Playwright bootstrap helper. `msal-react-tester` targets React unit tests.
+
+## Limits
+
+- Never include the test provider in a production build.
+- Tokens are opaque strings. No signing or validation is performed.
+- Redirect simulation resolves in the same JavaScript context; no browser navigation occurs.
+- Account storage events do not use cross-tab browser storage.
+- Unsupported MSAL Browser methods fail explicitly.
+
+## Development and release
+
+Use Node 24 and npm 11. Run `npm ci`, then the checks in [CONTRIBUTING.md](CONTRIBUTING.md). The PR workflow runs the full matrix, including Playwright. The initial `1.0.0` was submitted manually to npm; see [releasing](docs/RELEASING.md) for its public verification and the NtumUI version formula. Document public changes in `CHANGELOG.md`.
+
+MIT licensed.
