@@ -2,7 +2,7 @@
 
 All notable changes follow semantic versioning.
 
-## Unreleased
+## 1.2.4 — 2026-12-18
 
 - Fix installation of the published package in the independent release consumer check.
 
