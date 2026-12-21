@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { installMsalTesting } from '../../packages/angular/playwright/src/public-api';
 
 test('uses the real guard with a test account', async ({ page }) => {
-  await installMsalTesting(page, {
+  const disposable = await installMsalTesting(page, {
     account: {
       homeAccountId: 'e2e-home',
       localAccountId: 'e2e-local',
@@ -23,4 +23,5 @@ test('uses the real guard with a test account', async ({ page }) => {
   expect(response.status()).toBe(200);
   expect(await response.text()).toBe('Real API accepted token');
   await expect(page.getByText('Real API accepted token')).toBeVisible();
+  await disposable.dispose();
 });

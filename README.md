@@ -72,7 +72,7 @@ import { test } from '@playwright/test';
 import { installMsalTesting } from 'msal-angular-tester/playwright';
 
 test('protected page', async ({ page }) => {
-  await installMsalTesting(page, {
+  const disposable = await installMsalTesting(page, {
     account: {
       homeAccountId: 'e2e-home',
       localAccountId: 'e2e-local',
@@ -84,6 +84,7 @@ test('protected page', async ({ page }) => {
     tokenUrl: '/test-token',
   });
   await page.goto('/protected');
+  await disposable.dispose();
 });
 ```
 
