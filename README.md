@@ -32,6 +32,7 @@ The repository contains an Angular Package Format [npm package](https://www.npmj
 ## Workspace
 
 - [`packages/angular`](packages/angular): public library, npm README, and optional Playwright entrypoint.
+- [`packages/dotnet`](packages/dotnet): NuGet test-host companion for real ASP.NET Core JWT validation.
 - [`apps/example`](apps/example): real MSAL configuration for production and a separate test provider for browser tests.
 - [`examples/angular`](examples/angular): Angular-only application with unit and Playwright tests.
 - [`examples/angular-dotnet`](examples/angular-dotnet): Angular application, real ASP.NET Core `JwtBearer` API, xUnit integration tests, and browser tests.
@@ -317,6 +318,8 @@ expect(response.status()).toBe(403);
 ```
 
 See the [tested Reader and Admin browser scenarios](examples/angular-dotnet/angular/e2e/api.spec.ts). They make normal HTTP requests without `page.route`.
+
+For an API protected by `JwtBearer`, the optional [MsalAngularTester.AspNetCore NuGet companion](packages/dotnet/README.md) configures a test-only signing key and token endpoint in `WebApplicationFactory`. Install it in the .NET test project; the Angular application continues to use only the npm development dependency.
 
 ## Public API
 

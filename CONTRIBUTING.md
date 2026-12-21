@@ -4,7 +4,7 @@ Discuss large public API changes in an issue before implementation.
 
 ## Setup and checks
 
-Use Node 24 and npm 11. Run `npm ci` from the repository root. Install the .NET 10 SDK to run the Angular + .NET example. The library is in `packages/angular`; the working examples are in `apps/example`, `examples/angular`, and `examples/angular-dotnet`.
+Use Node 24 and npm 11. Run `npm ci` from the repository root. Install the .NET 10 SDK to run the Angular + .NET example and the NuGet companion. The libraries are in `packages/angular` and `packages/dotnet`; the working examples are in `apps/example`, `examples/angular`, and `examples/angular-dotnet`.
 
 Run the same checks as the PR workflow:
 
@@ -32,9 +32,12 @@ npm run test:angular-dotnet-example
 npm run build:angular-dotnet-example
 npm run check:production:angular-dotnet-example
 npm run test:e2e:angular-dotnet-example
+dotnet pack packages/dotnet/MsalAngularTester.AspNetCore.csproj --configuration Release --output artifacts
+dotnet restore tests/dotnet-consumer/Consumer.csproj --force
+dotnet build tests/dotnet-consumer/Consumer.csproj --configuration Release --no-restore
 ```
 
-Run package and consumer checks in sequence because both use `dist/msal-angular-tester`. The consumer installs the packed package in a fresh Angular app. See [testing](docs/TESTING.md) for the purpose of each gate.
+Run package and consumer checks in sequence because both use `dist/msal-angular-tester`. The Angular consumer installs the packed npm package in a fresh app; the .NET consumer restores the packed NuGet artifact from `artifacts`. See [testing](docs/TESTING.md) for the purpose of each gate.
 
 ## Testing client changes
 

@@ -6,6 +6,11 @@
 /out-tsc
 /examples/angular-dotnet/dotnet/**/bin/
 /examples/angular-dotnet/dotnet/**/obj/
+/packages/dotnet/bin/
+/packages/dotnet/obj/
+/tests/dotnet-consumer/bin/
+/tests/dotnet-consumer/obj/
+/artifacts/
 /bazel-out
 
 # Node

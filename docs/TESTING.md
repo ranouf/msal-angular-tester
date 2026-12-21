@@ -4,6 +4,8 @@ The [example application](../apps/example) is a runnable Angular 22 sample using
 
 The separate [Angular-only example](../examples/angular) covers guard, interceptor, and connected/signed-out component tests plus a Playwright scenario without an API. The [Angular + .NET example](../examples/angular-dotnet) adds a real ASP.NET Core `JwtBearer` API, xUnit unit and `WebApplicationFactory` integration tests, and Playwright role checks against Kestrel. Each example README lists its commands.
 
+The [NuGet companion](../packages/dotnet/README.md) packages the test-host JWT issuer and endpoint used by the Angular + .NET example. The production API project does not reference it.
+
 ## Run the sample
 
 ```sh
@@ -34,4 +36,6 @@ The Playwright test starts the sample and a local test API. It injects a fake ac
 | `npm run test:angular-dotnet-example`, `npm run test:e2e:angular-dotnet-example`          | Angular unit tests and browser checks against the real API                                                     |
 | `npm run build:angular-dotnet-example`, `npm run check:production:angular-dotnet-example` | Angular + .NET production isolation                                                                            |
 
-The [CI workflow](../.github/workflows/ci.yml) runs these checks for every PR, with a separate job for each example and three supported combinations of MSAL Angular and MSAL Browser. The [release workflow](../.github/workflows/release.yml) runs both examples before publication, then installs the actual public npm version into an independent consumer and builds it.
+For the NuGet package, run `dotnet pack packages/dotnet/MsalAngularTester.AspNetCore.csproj --configuration Release --output artifacts`, then restore and build `tests/dotnet-consumer/Consumer.csproj`. That consumer installs the packed `.nupkg` from `artifacts` and compiles against its public API. The real API integration suite covers missing, invalid, role-restricted, endpoint-issued, and multi-role tokens; Playwright reaches the same API through browser HTTP requests.
+
+The [CI workflow](../.github/workflows/ci.yml) runs these checks for every PR, with a separate NuGet package job, a job for each example, and three supported combinations of MSAL Angular and MSAL Browser. The [npm release workflow](../.github/workflows/release.yml) runs both examples before npm publication and builds an independent public npm consumer. The [NuGet release workflow](../.github/workflows/publish-nuget.yml) also runs the Angular + .NET browser checks, then builds an independent consumer against the public NuGet version.
