@@ -10,7 +10,7 @@ export interface InitScriptPage {
   addInitScript(
     script: (options: PlaywrightMsalOptions) => void,
     options: PlaywrightMsalOptions,
-  ): Promise<void>;
+  ): Promise<unknown>;
 }
 
 /** Call before page.goto; the application e2e provider reads this value at bootstrap. */

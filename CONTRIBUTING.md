@@ -13,6 +13,7 @@ npm run format:check
 npm run lint
 npm run build
 npm run check:package
+npm run test:types
 node --test tests/release-version.test.mjs
 npm run test:consumer
 npm test

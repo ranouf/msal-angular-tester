@@ -41,6 +41,7 @@ try {
           '@angular/build': '^22.3.1',
           '@angular/cli': '^22.3.1',
           '@angular/compiler-cli': '^22.3.0',
+          '@playwright/test': '1.66.1',
           typescript: '~6.0.2',
         },
       },
@@ -97,10 +98,16 @@ try {
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideMsalTesting, createTestAccount, MsalTester } from 'msal-angular-tester';
 import { installMsalTesting } from 'msal-angular-tester/playwright';
+import type { Page } from '@playwright/test';
+import type { AccountInfo } from '@azure/msal-browser';
 import { MsalService } from '@azure/msal-angular';
 @Component({ selector: 'app-root', standalone: true, template: 'consumer' }) class App {}
 void bootstrapApplication(App, { providers: [provideMsalTesting({account:createTestAccount()}), MsalService] });
 void [installMsalTesting, MsalTester];
+async function checkConsumerTypes(page: Page, account: AccountInfo): Promise<void> {
+  await installMsalTesting(page, { account, token: 'test-token' });
+}
+void checkConsumerTypes;
 `,
   );
   run('npm', ['install', '--no-audit', '--no-fund']);
