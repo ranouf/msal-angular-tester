@@ -9,7 +9,7 @@ The package configures the real `JwtBearer` handler in a **test host**. It creat
 Add `MsalAngularTester.AspNetCore` to the .NET **test project** only. Add `msal-angular-tester` as an Angular development dependency. The .NET package currently targets .NET 10 and ASP.NET Core 10.
 
 ```sh
-dotnet add path/to/YourApi.Tests.csproj package MsalAngularTester.AspNetCore --version 1.0.0
+dotnet add path/to/YourApi.Tests.csproj package MsalAngularTester.AspNetCore --version 1.1.0
 ```
 
 ## Configure the test host
@@ -48,8 +48,53 @@ The Angular e2e provider should replace only `MSAL_INSTANCE`. Keep `MsalService`
 
 ## Public API
 
-- `MsalTestTokenIssuer`: creates a distinct signing key per instance; `Issue(string role)` or `Issue(IEnumerable<string> roles)` returns a JWT valid for five minutes. Constructor parameters set the issuer, audience, subject, and display name. `ValidationKey` exposes the key to the test host.
-- `UseMsalTestingTokens(builder, issuer, allowedRoles, tokenPath?, authenticationScheme?)`: configures the named real `JwtBearer` scheme and adds the token endpoint. The default path is `/test-token`; the default scheme is `Bearer`.
+- `MsalTestTokenIssuer`: creates a distinct signing key per instance; `Issue(string role)` or `Issue(IEnumerable<string> roles)` returns a JWT valid for five minutes, while `Issue(MsalTestTokenOptions)` configures claims and lifetime per call. Constructor parameters set the issuer, audience, default subject, and default display name. `ValidationKey` exposes the key to the test host.
+- `MsalTestTokenOptions`: sets optional Entra claims, additional claims, roles, scopes, and token validity for one issuance.
+- `UseMsalTestingTokens(builder, issuer, allowedRoles, tokenPath?, authenticationScheme?, profiles?, jsonResponse?)`: configures the named real `JwtBearer` scheme and adds the token endpoint. The default path is `/test-token`; the default scheme is `Bearer`.
+
+## Per-token Entra scenarios
+
+Use `Issue(MsalTestTokenOptions)` when one host needs several identities. Every property is optional; omitting it omits its claim. `AdditionalClaims` accepts older claim names or application-specific claims. An explicit `NotBefore` and `Expires` can create an expired token for a 401 test.
+
+```csharp
+var reader = factory.Tokens.Issue(new MsalTestTokenOptions
+{
+    Subject = "reader-1",
+    ObjectId = "object-1",
+    TenantId = "tenant-1",
+    PreferredUsername = "reader@example.test",
+    Name = "Example Reader",
+    Roles = ["Reader"],
+    Scopes = ["api.read"],
+    AdditionalClaims = [new Claim("legacy_user_id", "old-1")]
+});
+
+var expired = factory.Tokens.Issue(new MsalTestTokenOptions
+{
+    Subject = "reader-1",
+    Roles = ["Reader"],
+    NotBefore = DateTimeOffset.UtcNow.AddMinutes(-10),
+    Expires = DateTimeOffset.UtcNow.AddMinutes(-5)
+});
+```
+
+Add `using System.Security.Claims;` for the custom claim example. The new options overload emits each role under both `role` (for `JwtBearer` role authorization) and `roles` (for Entra-style clients). The existing `Issue("Reader")` and `Issue(["Reader", "Admin"])` calls keep their original claims and use the issuer's default subject and name.
+
+To expose named scenarios to Playwright, pass `profiles` and choose a route template. `jsonResponse` returns `{ "accessToken": "..." }`; the default remains a plain token. The role allowlist applies to every profile.
+
+```csharp
+builder.UseMsalTestingTokens(
+    Tokens,
+    ["Reader", "Admin"],
+    tokenPath: "/test-token/{profile}",
+    profiles: new Dictionary<string, MsalTestTokenOptions>
+    {
+        ["reader"] = new() { Subject = "reader-1", Roles = ["Reader"] }
+    },
+    jsonResponse: true);
+```
+
+The example integration tests cover the JSON profile, different identities, omitted and legacy claims, and an expired token. `tokenPath: "/test-token/{role}"` can read an allowed role directly from the URL without profiles. The original `/test-token?role=Reader` plain-text endpoint remains supported. The npm `installMsalTesting` helper expects a plain-text token from `tokenUrl`; use the default response for that integration, or parse JSON in a custom client.
 
 ## Limits and security
 

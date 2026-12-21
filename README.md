@@ -321,6 +321,8 @@ See the [tested Reader and Admin browser scenarios](examples/angular-dotnet/angu
 
 For an API protected by `JwtBearer`, the optional [MsalAngularTester.AspNetCore NuGet companion](packages/dotnet/README.md) configures a test-only signing key and token endpoint in `WebApplicationFactory`. Install it in the .NET test project; the Angular application continues to use only the npm development dependency.
 
+The .NET companion also exports `MsalTestTokenOptions` for per-token Entra claims, identity and lifetime, and optional named endpoint profiles with JSON responses. See its [consumer guide](packages/dotnet/README.md#per-token-entra-scenarios). Existing plain-text `tokenUrl` scenarios continue to work.
+
 ## Public API
 
 | Export                                             | Entry point                      | Purpose                                                           |

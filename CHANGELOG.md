@@ -4,6 +4,7 @@ All notable changes follow semantic versioning.
 
 ## Unreleased
 
+- Add per-token Entra claims, lifetime overrides, and named JSON token profiles to the .NET companion without changing its existing API.
 - Add the `MsalAngularTester.AspNetCore` NuGet test-host companion with a loopback token endpoint, real JWT bearer validation, independent package consumer and release workflow.
 - Support multi-account scenarios through `MsalTester.setAccounts`, with active-account token cache invalidation; document tested consumer use cases.
 - Add community badges, a conduct policy, issue templates, and an explicit version support policy.

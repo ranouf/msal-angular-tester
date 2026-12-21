@@ -6,7 +6,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>true</IsPackable>
     <PackageId>MsalAngularTester.AspNetCore</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>ranouf</Authors>
     <Description>Test JWT support for Playwright scenarios using msal-angular-tester and a real ASP.NET Core JwtBearer API.</Description>
     <PackageTags>msal;angular;playwright;aspnetcore;jwt;testing</PackageTags>
