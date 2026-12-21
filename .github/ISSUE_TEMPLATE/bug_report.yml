@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a reproducible package defect
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please use the private security report in SECURITY.md for vulnerabilities or sensitive data.
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      placeholder: 1.6.8
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Angular, MSAL Angular, MSAL Browser, Playwright, Node, and operating system versions that apply.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction and steps
+      description: Link to a small public repository when possible. Remove credentials and real tokens.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

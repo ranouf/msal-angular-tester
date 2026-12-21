@@ -1,5 +1,12 @@
 # msal-angular-tester
 
+[![npm version](https://img.shields.io/npm/v/msal-angular-tester)](https://www.npmjs.com/package/msal-angular-tester)
+[![CI](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml/badge.svg)](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml)
+[![npm downloads](https://img.shields.io/npm/dm/msal-angular-tester)](https://www.npmjs.com/package/msal-angular-tester)
+[![license](https://img.shields.io/npm/l/msal-angular-tester)](LICENSE)
+[![npm provenance](https://img.shields.io/badge/npm-provenance-enabled-blue)](https://www.npmjs.com/package/msal-angular-tester)
+[![Angular example](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml/badge.svg?job=angular-example)](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml)
+
 Test an Angular application that uses the real `MsalService`, `MsalGuard`, `MsalInterceptor`, `MsalBroadcastService`, and `MsalRedirectComponent`, without contacting Microsoft Entra ID. The package replaces only the `MSAL_INSTANCE` injection token with a programmable `IPublicClientApplication` implementation.
 
 The repository contains an Angular Package Format [npm package](https://www.npmjs.com/package/msal-angular-tester), a [working sample application](apps/example), and CI that tests the built package in a separate Angular consumer. The [release workflow](.github/workflows/release.yml) publishes validated merges to `main` through npm Trusted Publishing once the connection is configured.
@@ -8,6 +15,7 @@ The repository contains an Angular Package Format [npm package](https://www.npmj
 
 - [`packages/angular`](packages/angular): public library, npm README, and optional Playwright entrypoint.
 - [`apps/example`](apps/example): real MSAL configuration for production and a separate test provider for browser tests.
+- [`examples/angular`](examples/angular): Angular-only application with unit and Playwright tests.
 - [`tests/e2e`](tests/e2e): Playwright coverage of the real guard, interceptor, protected route, and local test API.
 - [`docs/TESTING.md`](docs/TESTING.md): sample instructions and validation gates.
 - [`docs/AUTOMATION.md`](docs/AUTOMATION.md): PR validation, Dependabot, failure alerts, and repository settings.
@@ -15,7 +23,7 @@ The repository contains an Angular Package Format [npm package](https://www.npmj
 - [`docs/MIGRATING.md`](docs/MIGRATING.md): consumer upgrade guidance.
 - [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md): 1.0.0 evidence and pending release checks.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CHANGELOG.md](CHANGELOG.md) for the contributor process, private vulnerability reports, and release changes.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [docs/SUPPORT.md](docs/SUPPORT.md), and [CHANGELOG.md](CHANGELOG.md) for the contributor process, private reports, version support, and release changes.
 
 ## Compatibility
 
