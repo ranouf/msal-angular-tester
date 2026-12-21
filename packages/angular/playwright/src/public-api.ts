@@ -1,4 +1,5 @@
 import type { AccountInfo } from '@azure/msal-browser';
+import type { Disposable, Page } from 'playwright-core';
 
 export interface PlaywrightMsalOptions {
   account?: AccountInfo;
@@ -6,19 +7,12 @@ export interface PlaywrightMsalOptions {
   tokenUrl?: string;
 }
 
-export interface InitScriptPage {
-  addInitScript(
-    script: (options: PlaywrightMsalOptions) => void,
-    options: PlaywrightMsalOptions,
-  ): Promise<unknown>;
-}
-
 /** Call before page.goto; the application e2e provider reads this value at bootstrap. */
 export async function installMsalTesting(
-  page: InitScriptPage,
+  page: Pick<Page, 'addInitScript'>,
   options: PlaywrightMsalOptions,
-): Promise<void> {
-  await page.addInitScript((scenario) => {
+): Promise<Disposable> {
+  return page.addInitScript((scenario: PlaywrightMsalOptions) => {
     Object.defineProperty(window, '__msalAngularTester', { value: scenario, configurable: true });
   }, options);
 }
