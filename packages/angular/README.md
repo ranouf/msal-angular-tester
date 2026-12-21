@@ -1,5 +1,12 @@
 # msal-angular-tester
 
+[![npm version](https://img.shields.io/npm/v/msal-angular-tester)](https://www.npmjs.com/package/msal-angular-tester)
+[![CI](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml/badge.svg)](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml)
+[![npm downloads](https://img.shields.io/npm/dm/msal-angular-tester)](https://www.npmjs.com/package/msal-angular-tester)
+[![license](https://img.shields.io/npm/l/msal-angular-tester)](https://github.com/ranouf/msal-angular-tester/blob/main/LICENSE)
+[![npm provenance](https://img.shields.io/badge/npm-provenance-enabled-blue)](https://www.npmjs.com/package/msal-angular-tester)
+[![Angular example](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml/badge.svg?job=angular-example)](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml)
+
 Test an Angular application that uses the real `MsalService`, `MsalGuard`, `MsalInterceptor`, `MsalBroadcastService`, and `MsalRedirectComponent`, without contacting Microsoft Entra ID. The package replaces only the `MSAL_INSTANCE` injection token with a programmable `IPublicClientApplication` implementation.
 
 ## Compatibility
@@ -145,6 +152,6 @@ Both tools provide controllable authentication outcomes. This package targets An
 
 ## Development and release
 
-The [repository](https://github.com/ranouf/msal-angular-tester) includes the sample app, contribution guide, validation workflows, release procedure, and changelog. Use Node 24 and npm 11 for repository development. The initial `1.0.0` was submitted manually to npm; later versions follow the NtumUI version formula through the release workflow.
+The [repository](https://github.com/ranouf/msal-angular-tester) includes the sample app, contribution guide, validation workflows, [version support policy](https://github.com/ranouf/msal-angular-tester/blob/main/docs/SUPPORT.md), release procedure, and changelog. Use Node 24 and npm 11 for repository development. The initial `1.0.0` was submitted manually to npm; later versions follow the NtumUI version formula through the release workflow.
 
 MIT licensed.

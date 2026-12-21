@@ -38,3 +38,18 @@ jobs:
       - run: npm run check:production
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+  angular-example:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:angular-example
+      - run: npm run build:angular-example
+      - run: npm run check:production:angular-example
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:angular-example
