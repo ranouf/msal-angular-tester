@@ -6,6 +6,7 @@
 [![license](https://img.shields.io/npm/l/msal-angular-tester)](https://github.com/ranouf/msal-angular-tester/blob/main/LICENSE)
 [![npm provenance](https://img.shields.io/badge/npm-provenance-enabled-blue)](https://www.npmjs.com/package/msal-angular-tester)
 [![Angular example](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml/badge.svg?job=angular-example)](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml)
+[![Angular + .NET example](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml/badge.svg?job=angular-dotnet-example)](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml)
 
 Test an Angular application that uses the real `MsalService`, `MsalGuard`, `MsalInterceptor`, `MsalBroadcastService`, and `MsalRedirectComponent`, without contacting Microsoft Entra ID. The package replaces only the `MSAL_INSTANCE` injection token with a programmable `IPublicClientApplication` implementation.
 

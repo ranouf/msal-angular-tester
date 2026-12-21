@@ -4,3 +4,5 @@ dist
 out-tsc
 package-lock.json
 test-results
+examples/angular-dotnet/dotnet/**/bin
+examples/angular-dotnet/dotnet/**/obj

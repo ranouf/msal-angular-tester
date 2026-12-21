@@ -99,6 +99,45 @@
           "options": { "tsConfig": "examples/angular/tsconfig.spec.json" }
         }
       }
+    },
+    "angular-dotnet-example": {
+      "projectType": "application",
+      "root": "examples/angular-dotnet/angular",
+      "sourceRoot": "examples/angular-dotnet/angular/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "examples/angular-dotnet/angular/src/main.ts",
+            "tsConfig": "examples/angular-dotnet/angular/tsconfig.app.json",
+            "index": "examples/angular-dotnet/angular/src/index.html"
+          },
+          "configurations": {
+            "production": { "outputHashing": "all" },
+            "development": {},
+            "e2e": {
+              "fileReplacements": [
+                {
+                  "replace": "examples/angular-dotnet/angular/src/app/auth.providers.ts",
+                  "with": "examples/angular-dotnet/angular/src/app/auth.providers.e2e.ts"
+                }
+              ]
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "proxyConfig": "examples/angular-dotnet/angular/proxy.conf.json" },
+          "configurations": { "e2e": { "buildTarget": "angular-dotnet-example:build:e2e" } },
+          "defaultConfiguration": "e2e"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": { "tsConfig": "examples/angular-dotnet/angular/tsconfig.spec.json" }
+        }
+      }
     }
   }
 }
