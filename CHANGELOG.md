@@ -4,6 +4,7 @@ All notable changes follow semantic versioning.
 
 ## Unreleased
 
+- Clarify Playwright init-script lifetime across navigations, show the e2e provider and file replacement, and document the test token endpoint in both READMEs; exercise two navigations in the browser sample.
 - Return Playwright's typed `Disposable` from `installMsalTesting` so callers can remove the init script; use optional `playwright-core` types and retain compatibility with the application's MSAL Browser peer dependency.
 
 ## 1.2.4 — 2026-12-18
