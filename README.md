@@ -6,6 +6,7 @@
 [![license](https://img.shields.io/npm/l/msal-angular-tester)](LICENSE)
 [![npm provenance](https://img.shields.io/badge/npm-provenance-enabled-blue)](https://www.npmjs.com/package/msal-angular-tester)
 [![Angular example](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml/badge.svg?job=angular-example)](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml)
+[![Angular + .NET example](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml/badge.svg?job=angular-dotnet-example)](https://github.com/ranouf/msal-angular-tester/actions/workflows/ci.yml)
 
 Test an Angular application that uses the real `MsalService`, `MsalGuard`, `MsalInterceptor`, `MsalBroadcastService`, and `MsalRedirectComponent`, without contacting Microsoft Entra ID. The package replaces only the `MSAL_INSTANCE` injection token with a programmable `IPublicClientApplication` implementation.
 
@@ -16,6 +17,7 @@ The repository contains an Angular Package Format [npm package](https://www.npmj
 - [`packages/angular`](packages/angular): public library, npm README, and optional Playwright entrypoint.
 - [`apps/example`](apps/example): real MSAL configuration for production and a separate test provider for browser tests.
 - [`examples/angular`](examples/angular): Angular-only application with unit and Playwright tests.
+- [`examples/angular-dotnet`](examples/angular-dotnet): Angular application, real ASP.NET Core `JwtBearer` API, xUnit integration tests, and browser tests.
 - [`tests/e2e`](tests/e2e): Playwright coverage of the real guard, interceptor, protected route, and local test API.
 - [`docs/TESTING.md`](docs/TESTING.md): sample instructions and validation gates.
 - [`docs/AUTOMATION.md`](docs/AUTOMATION.md): PR validation, Dependabot, failure alerts, and repository settings.

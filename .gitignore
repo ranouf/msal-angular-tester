@@ -4,6 +4,8 @@
 /dist
 /tmp
 /out-tsc
+/examples/angular-dotnet/dotnet/**/bin/
+/examples/angular-dotnet/dotnet/**/obj/
 /bazel-out
 
 # Node

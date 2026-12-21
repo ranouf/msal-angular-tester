@@ -31,6 +31,9 @@ jobs:
           node-version: '24'
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
       - run: npm ci
       - name: Determine release version
         id: release
@@ -69,13 +72,19 @@ jobs:
       - run: npm test
       - run: npm run test:example
       - run: npm run test:angular-example
+      - run: npm run build:dotnet-example
+      - run: npm run test:dotnet-example
+      - run: npm run test:angular-dotnet-example
       - run: npm run build:example
       - run: npm run check:production
       - run: npm run build:angular-example
       - run: npm run check:production:angular-example
+      - run: npm run build:angular-dotnet-example
+      - run: npm run check:production:angular-dotnet-example
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run test:e2e:angular-example
+      - run: npm run test:e2e:angular-dotnet-example
       - name: Tag validated release
         if: steps.release.outputs.tag_exists != 'true'
         env:
