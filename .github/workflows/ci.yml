@@ -53,3 +53,23 @@ jobs:
       - run: npm run check:production:angular-example
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e:angular-example
+  angular-dotnet-example:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: npm ci
+      - run: npm run build
+      - run: npm run build:dotnet-example
+      - run: npm run test:dotnet-example
+      - run: npm run test:angular-dotnet-example
+      - run: npm run build:angular-dotnet-example
+      - run: npm run check:production:angular-dotnet-example
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:angular-dotnet-example

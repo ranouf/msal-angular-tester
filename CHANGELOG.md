@@ -6,6 +6,7 @@ All notable changes follow semantic versioning.
 
 - Add community badges, a conduct policy, issue templates, and an explicit version support policy.
 - Add an Angular-only example with guard, interceptor, component unit tests, an opaque-token Playwright scenario, and PR/release checks.
+- Add an Angular + ASP.NET Core example with a real JWT bearer API, xUnit unit and integration tests, browser role checks, and PR/release gates.
 - Clarify Playwright init-script lifetime across navigations, show the e2e provider and file replacement, and document the test token endpoint in both READMEs; exercise two navigations in the browser sample.
 - Return Playwright's typed `Disposable` from `installMsalTesting` so callers can remove the init script; use optional `playwright-core` types and retain compatibility with the application's MSAL Browser peer dependency.
 
