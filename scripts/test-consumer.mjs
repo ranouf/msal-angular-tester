@@ -99,13 +99,15 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideMsalTesting, createTestAccount, MsalTester } from 'msal-angular-tester';
 import { installMsalTesting } from 'msal-angular-tester/playwright';
 import type { Page } from '@playwright/test';
+import type { Disposable } from 'playwright-core';
 import type { AccountInfo } from '@azure/msal-browser';
 import { MsalService } from '@azure/msal-angular';
 @Component({ selector: 'app-root', standalone: true, template: 'consumer' }) class App {}
 void bootstrapApplication(App, { providers: [provideMsalTesting({account:createTestAccount()}), MsalService] });
 void [installMsalTesting, MsalTester];
 async function checkConsumerTypes(page: Page, account: AccountInfo): Promise<void> {
-  await installMsalTesting(page, { account, token: 'test-token' });
+  const disposable: Disposable = await installMsalTesting(page, { account, token: 'test-token' });
+  await disposable.dispose();
 }
 void checkConsumerTypes;
 `,

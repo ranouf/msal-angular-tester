@@ -20,7 +20,7 @@ The Playwright test starts the sample and a local test API. It injects a fake ac
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | `npm run format:check` and `npm run lint`              | Formatting and static rules                                                                                    |
 | `npm run build` and `npm run check:package`            | Angular Package Format output, exports, metadata, and package contents                                         |
-| `npm run test:types`                                   | Strict compatibility with the current Playwright `Page` and MSAL `AccountInfo`                                 |
+| `npm run test:types`                                   | Strict compatibility with Playwright `Page` and `Disposable` and MSAL `AccountInfo`                            |
 | `node --test tests/release-version.test.mjs`           | The NtumUI version formula and release edge cases                                                              |
 | `npm test` and `npm run test:example`                  | Testing client and sample unit behavior                                                                        |
 | `npm run test:consumer`                                | Packed package and Playwright helper compile in a new Angular application with its own MSAL Browser dependency |

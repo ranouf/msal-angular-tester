@@ -4,7 +4,7 @@ All notable changes follow semantic versioning.
 
 ## Unreleased
 
-- Accept Playwright 1.66 `Page.addInitScript` results in `installMsalTesting` while retaining strict type compatibility with the application's MSAL Browser peer dependency.
+- Return Playwright's typed `Disposable` from `installMsalTesting` so callers can remove the init script; use optional `playwright-core` types and retain compatibility with the application's MSAL Browser peer dependency.
 
 ## 1.2.4 — 2026-12-18
 
