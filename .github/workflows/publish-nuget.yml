@@ -15,6 +15,7 @@ on:
 permissions:
   contents: write
   id-token: write
+  packages: write
 
 concurrency:
   group: msal-angular-tester-nuget-${{ github.ref }}
@@ -57,6 +58,13 @@ jobs:
       - run: npm run build
       - run: dotnet test examples/angular-dotnet/dotnet/Api.Tests/Api.Tests.csproj --configuration Release
       - run: dotnet pack packages/dotnet/MsalAngularTester.AspNetCore.csproj --configuration Release --output artifacts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: msal-angular-tester-nuget
+          path: |
+            artifacts/*.nupkg
+            artifacts/*.snupkg
+          if-no-files-found: error
       - run: dotnet restore tests/dotnet-consumer/Consumer.csproj --force --packages "$RUNNER_TEMP/dotnet-consumer-packages"
       - run: dotnet build tests/dotnet-consumer/Consumer.csproj --configuration Release --no-restore
       - run: npm run test:angular-dotnet-example
@@ -106,6 +114,21 @@ jobs:
           EOF
           dotnet restore tests/dotnet-consumer/Consumer.csproj --force --configfile "$RUNNER_TEMP/public-nuget.config" --packages "$RUNNER_TEMP/public-nuget-packages" -p:MsalTesterDotNetVersion="$VERSION"
           dotnet build tests/dotnet-consumer/Consumer.csproj --configuration Release --no-restore -p:MsalTesterDotNetVersion="$VERSION"
+      - name: Configure GitHub Packages
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '<configuration><packageSources /></configuration>\n' > "$RUNNER_TEMP/github-nuget.config"
+          dotnet nuget add source https://nuget.pkg.github.com/ranouf/index.json --name github --username "$GITHUB_ACTOR" --password "$GITHUB_TOKEN" --store-password-in-clear-text --configfile "$RUNNER_TEMP/github-nuget.config"
+      - name: Publish to GitHub Packages
+        shell: bash
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: dotnet nuget push "artifacts/MsalAngularTester.AspNetCore.$VERSION.nupkg" --source github --configfile "$RUNNER_TEMP/github-nuget.config" --skip-duplicate --no-symbols
+      - name: Remove GitHub Packages credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/github-nuget.config"
       - name: Create GitHub release
         shell: bash
         env:
