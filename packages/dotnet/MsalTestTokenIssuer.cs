@@ -52,21 +52,59 @@ public sealed class MsalTestTokenIssuer
             throw new ArgumentException("At least one non-empty role is required.", nameof(roles));
         }
 
-        var claims = new List<Claim>
+        return Issue(new MsalTestTokenOptions
         {
-            new("sub", Subject),
-            new("name", Name)
-        };
-        claims.AddRange(roleList.Select(role => new Claim("role", role)));
+            Subject = Subject,
+            Name = Name,
+            Roles = roleList
+        }, includeEntraRoles: false);
+    }
+
+    /// <summary>Issues a token with per-call Entra claims and lifetime.</summary>
+    public string Issue(MsalTestTokenOptions options) => Issue(options, includeEntraRoles: true);
+
+    private string Issue(MsalTestTokenOptions options, bool includeEntraRoles)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var claims = new List<Claim>();
+        AddOptional("sub", options.Subject);
+        AddOptional("name", options.Name);
+        AddOptional("oid", options.ObjectId);
+        AddOptional("tid", options.TenantId);
+        AddOptional("preferred_username", options.PreferredUsername);
+        foreach (var role in options.Roles)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(role);
+            claims.Add(new Claim("role", role));
+            if (includeEntraRoles) claims.Add(new Claim("roles", role));
+        }
+        if (options.Scopes.Count > 0)
+        {
+            claims.Add(new Claim("scp", string.Join(' ', options.Scopes)));
+        }
+        claims.AddRange(options.AdditionalClaims);
+        var notBefore = options.NotBefore ?? DateTimeOffset.UtcNow;
+        var expires = options.Expires ?? DateTimeOffset.UtcNow.AddMinutes(5);
+        if (expires <= notBefore)
+        {
+            throw new ArgumentException("Expires must be later than NotBefore.", nameof(options));
+        }
         var descriptor = new SecurityTokenDescriptor
         {
             Issuer = Issuer,
             Audience = Audience,
-            Expires = DateTime.UtcNow.AddMinutes(5),
+            NotBefore = notBefore.UtcDateTime,
+            IssuedAt = notBefore.UtcDateTime,
+            Expires = expires.UtcDateTime,
             Subject = new ClaimsIdentity(claims),
             SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
         };
         return new JsonWebTokenHandler().CreateToken(descriptor);
+
+        void AddOptional(string type, string? value)
+        {
+            if (value is not null) claims.Add(new Claim(type, value));
+        }
     }
 
     internal void ConfigureJwtBearer(JwtBearerOptions options)

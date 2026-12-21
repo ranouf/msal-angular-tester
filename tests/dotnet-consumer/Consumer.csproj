@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <MsalTesterDotNetVersion Condition="'$(MsalTesterDotNetVersion)' == ''">1.0.0</MsalTesterDotNetVersion>
+    <MsalTesterDotNetVersion Condition="'$(MsalTesterDotNetVersion)' == ''">1.1.0</MsalTesterDotNetVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MsalAngularTester.AspNetCore" Version="$(MsalTesterDotNetVersion)" />

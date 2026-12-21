@@ -9,6 +9,11 @@ public static class Consumer
     {
         var issuer = new MsalTestTokenIssuer();
         builder.UseMsalTestingTokens(issuer, ["Reader", "Admin"]);
-        return issuer.Issue("Reader");
+        return issuer.Issue(new MsalTestTokenOptions
+        {
+            Subject = "consumer-reader",
+            ObjectId = "consumer-object",
+            Roles = ["Reader"]
+        });
     }
 }
