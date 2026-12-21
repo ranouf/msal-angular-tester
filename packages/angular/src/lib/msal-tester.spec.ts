@@ -114,4 +114,27 @@ describe('MsalTester', () => {
     await client.logoutPopup();
     expect(events).toHaveLength(count);
   });
+
+  it('keeps multiple accounts and issues a token for the active account', async () => {
+    const tester = TestBed.inject(MsalTester);
+    const client = TestBed.inject(MsalService).instance;
+    const first = createTestAccount({ homeAccountId: 'first', username: 'first@example.invalid' });
+    const second = createTestAccount({
+      homeAccountId: 'second',
+      username: 'second@example.invalid',
+    });
+    tester.setAccounts([first, second]);
+    expect(client.getAllAccounts().map((account) => account.username)).toEqual([
+      first.username,
+      second.username,
+    ]);
+    expect(client.getActiveAccount()?.username).toBe(first.username);
+    expect((await client.acquireTokenSilent({ scopes: ['api.read'] })).account.username).toBe(
+      first.username,
+    );
+    client.setActiveAccount(second);
+    expect((await client.acquireTokenSilent({ scopes: ['api.read'] })).account.username).toBe(
+      second.username,
+    );
+  });
 });

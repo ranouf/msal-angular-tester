@@ -1,6 +1,8 @@
-# Testing and sample application
+# Testing and examples
 
 The [example application](../apps/example) is a runnable Angular 22 sample using the real MSAL Angular service, guard, interceptor, broadcast service, and redirect component. Its normal provider configures the real MSAL browser client. The dedicated e2e build swaps that provider for `provideMsalTesting` through an Angular file replacement; production builds do not include the testing client.
+
+The separate [Angular-only example](../examples/angular) covers guard, interceptor, and connected/signed-out component tests plus a Playwright scenario without an API. The [Angular + .NET example](../examples/angular-dotnet) adds a real ASP.NET Core `JwtBearer` API, xUnit unit and `WebApplicationFactory` integration tests, and Playwright role checks against Kestrel. Each example README lists its commands.
 
 ## Run the sample
 
@@ -16,15 +18,20 @@ The Playwright test starts the sample and a local test API. It injects a fake ac
 
 ## Validation gates
 
-| Command                                                | What it verifies                                                                                               |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `npm run format:check` and `npm run lint`              | Formatting and static rules                                                                                    |
-| `npm run build` and `npm run check:package`            | Angular Package Format output, exports, metadata, and package contents                                         |
-| `npm run test:types`                                   | Strict compatibility with Playwright `Page` and `Disposable` and MSAL `AccountInfo`                            |
-| `node --test tests/release-version.test.mjs`           | The NtumUI version formula and release edge cases                                                              |
-| `npm test` and `npm run test:example`                  | Testing client and sample unit behavior                                                                        |
-| `npm run test:consumer`                                | Packed package and Playwright helper compile in a new Angular application with its own MSAL Browser dependency |
-| `npm run build:example` and `npm run check:production` | Production sample builds without the e2e test provider                                                         |
-| `npm run test:e2e`                                     | Real guard and interceptor behavior in Chromium                                                                |
+| Command                                                                                   | What it verifies                                                                                               |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `npm run format:check` and `npm run lint`                                                 | Formatting and static rules                                                                                    |
+| `npm run build` and `npm run check:package`                                               | Angular Package Format output, exports, metadata, and package contents                                         |
+| `npm run test:types`                                                                      | Strict compatibility with Playwright `Page` and `Disposable` and MSAL `AccountInfo`                            |
+| `node --test tests/release-version.test.mjs`                                              | The NtumUI version formula and release edge cases                                                              |
+| `npm test` and `npm run test:example`                                                     | Testing client and sample unit behavior                                                                        |
+| `npm run test:consumer`                                                                   | Packed package and Playwright helper compile in a new Angular application with its own MSAL Browser dependency |
+| `npm run build:example` and `npm run check:production`                                    | Production sample builds without the e2e test provider                                                         |
+| `npm run test:e2e`                                                                        | Real guard and interceptor behavior in Chromium                                                                |
+| `npm run test:angular-example`, `npm run test:e2e:angular-example`                        | Angular-only unit and browser scenarios                                                                        |
+| `npm run build:angular-example`, `npm run check:production:angular-example`               | Angular-only production isolation                                                                              |
+| `npm run build:dotnet-example`, `npm run test:dotnet-example`                             | .NET API build, unit tests, and JWT integration tests                                                          |
+| `npm run test:angular-dotnet-example`, `npm run test:e2e:angular-dotnet-example`          | Angular unit tests and browser checks against the real API                                                     |
+| `npm run build:angular-dotnet-example`, `npm run check:production:angular-dotnet-example` | Angular + .NET production isolation                                                                            |
 
-The [CI workflow](../.github/workflows/ci.yml) runs these checks for every PR and tests three supported combinations of MSAL Angular and MSAL Browser. After publication, the [release workflow](../.github/workflows/release.yml) installs the actual public npm version into an independent consumer and builds it.
+The [CI workflow](../.github/workflows/ci.yml) runs these checks for every PR, with a separate job for each example and three supported combinations of MSAL Angular and MSAL Browser. The [release workflow](../.github/workflows/release.yml) runs both examples before publication, then installs the actual public npm version into an independent consumer and builds it.

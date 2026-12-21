@@ -4,6 +4,7 @@ All notable changes follow semantic versioning.
 
 ## Unreleased
 
+- Support multi-account scenarios through `MsalTester.setAccounts`, with active-account token cache invalidation; document tested consumer use cases.
 - Add community badges, a conduct policy, issue templates, and an explicit version support policy.
 - Add an Angular-only example with guard, interceptor, component unit tests, an opaque-token Playwright scenario, and PR/release checks.
 - Add an Angular + ASP.NET Core example with a real JWT bearer API, xUnit unit and integration tests, browser role checks, and PR/release gates.
