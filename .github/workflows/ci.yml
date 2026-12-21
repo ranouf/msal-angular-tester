@@ -73,3 +73,14 @@ jobs:
       - run: npm run check:production:angular-dotnet-example
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e:angular-dotnet-example
+  dotnet-package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test examples/angular-dotnet/dotnet/Api.Tests/Api.Tests.csproj
+      - run: dotnet pack packages/dotnet/MsalAngularTester.AspNetCore.csproj --configuration Release --output artifacts
+      - run: dotnet restore tests/dotnet-consumer/Consumer.csproj --force --packages "$RUNNER_TEMP/dotnet-consumer-packages"
+      - run: dotnet build tests/dotnet-consumer/Consumer.csproj --configuration Release --no-restore

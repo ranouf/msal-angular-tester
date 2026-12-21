@@ -3,6 +3,20 @@ name: Publish npm release
 on:
   push:
     branches: [main]
+    paths:
+      - 'packages/angular/**'
+      - 'apps/example/**'
+      - 'examples/angular/**'
+      - 'examples/angular-dotnet/angular/**'
+      - 'tests/e2e/**'
+      - 'tests/types/**'
+      - 'scripts/release-version.mjs'
+      - 'scripts/set-release-version.mjs'
+      - 'scripts/test-consumer.mjs'
+      - 'scripts/test-public-consumer.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
     inputs:
       tag:

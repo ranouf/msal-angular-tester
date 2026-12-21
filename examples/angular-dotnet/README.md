@@ -2,7 +2,7 @@
 
 This example connects an Angular 22 application using the real MSAL Angular 6 guard and interceptor to an ASP.NET Core 10 API using the real `JwtBearer` handler. The tests do not replace either authentication handler or intercept browser requests.
 
-The [normal Angular provider](angular/src/app/auth.providers.ts) creates a real MSAL Browser client. The [e2e provider](angular/src/app/auth.providers.e2e.ts) replaces only `MSAL_INSTANCE` in the dedicated e2e build. The [test host](dotnet/TestHost/Program.cs) starts the real API on Kestrel through `WebApplicationFactory` and adds `/test-token` for Playwright. Its signing key is generated in memory for each run. The [factory](dotnet/TestSupport/ApiTestFactory.cs) reconfigures token validation on the real `JwtBearer` handler; no custom authentication handler is used.
+The [normal Angular provider](angular/src/app/auth.providers.ts) creates a real MSAL Browser client. The [e2e provider](angular/src/app/auth.providers.e2e.ts) replaces only `MSAL_INSTANCE` in the dedicated e2e build. The [test host](dotnet/TestHost/Program.cs) starts the real API on Kestrel through `WebApplicationFactory` and adds `/test-token` for Playwright. Its signing key is generated in memory for each run. The [factory](dotnet/TestSupport/ApiTestFactory.cs) uses the [NuGet companion's API](../../packages/dotnet/README.md) to reconfigure token validation on the real `JwtBearer` handler; no custom authentication handler is used.
 
 ## Run the checks
 
@@ -20,7 +20,7 @@ npx playwright install chromium
 npm run test:e2e:angular-dotnet-example
 ```
 
-The five [Angular unit tests](angular/src/app/msal-integration.spec.ts) and [component tests](angular/src/app/app.spec.ts) cover the real guard, interceptor, and signed-in/signed-out display. The seven [xUnit tests](dotnet/Api.Tests) cover API response logic and `WebApplicationFactory` integration: missing or incorrectly signed tokens return 401, a signed reader token reaches the private endpoint, a reader is forbidden from the admin endpoint, and an admin is allowed. The two [Playwright tests](angular/e2e/api.spec.ts) start the Kestrel test host and the Angular app, request a signed token through `tokenUrl`, and verify the same reader/admin outcomes through real browser HTTP calls.
+The five [Angular unit tests](angular/src/app/msal-integration.spec.ts) and [component tests](angular/src/app/app.spec.ts) cover the real guard, interceptor, and signed-in/signed-out display. The ten [xUnit tests](dotnet/Api.Tests) cover API response logic and `WebApplicationFactory` integration: missing or incorrectly signed tokens return 401, a signed reader token reaches the private endpoint, an unlisted role is rejected by the test endpoint, multiple roles work, a reader is forbidden from the admin endpoint, and an admin is allowed. The two [Playwright tests](angular/e2e/api.spec.ts) start the Kestrel test host and the Angular app, request a signed token through `tokenUrl`, and verify the same reader/admin outcomes through real browser HTTP calls.
 
 ## Authentication flow
 

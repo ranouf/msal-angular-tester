@@ -300,6 +300,8 @@ expect(response.status()).toBe(403);
 
 See the [tested Reader and Admin browser scenarios](https://github.com/ranouf/msal-angular-tester/blob/main/examples/angular-dotnet/angular/e2e/api.spec.ts). They make normal HTTP requests without `page.route`.
 
+For an API protected by `JwtBearer`, the optional [MsalAngularTester.AspNetCore NuGet companion](https://github.com/ranouf/msal-angular-tester/tree/main/packages/dotnet) configures a test-only signing key and token endpoint in `WebApplicationFactory`. Install it in the .NET test project; the Angular application continues to use only this npm development dependency.
+
 ## Public API
 
 | Export                                             | Entry point                      | Purpose                                                           |
