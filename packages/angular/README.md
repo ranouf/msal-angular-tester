@@ -4,11 +4,12 @@ Test an Angular application that uses the real `MsalService`, `MsalGuard`, `Msal
 
 ## Compatibility
 
-| Package                      | Supported range |
-| ---------------------------- | --------------- |
-| Angular core, common, router | 22.x            |
-| `@azure/msal-angular`        | 6.x             |
-| `@azure/msal-browser`        | 5.17+           |
+| Package                      | Supported range                   |
+| ---------------------------- | --------------------------------- |
+| Angular core, common, router | 22.x                              |
+| `@azure/msal-angular`        | 6.x                               |
+| `@azure/msal-browser`        | 5.17+                             |
+| `playwright-core`            | ^1.66, optional for `/playwright` |
 
 MSAL Angular 6 supports Angular 22. MSAL Angular 5 belongs to the Angular 19–21 support line and is not claimed by this release.
 
@@ -57,7 +58,7 @@ import { test } from '@playwright/test';
 import { installMsalTesting } from 'msal-angular-tester/playwright';
 
 test('protected page', async ({ page }) => {
-  const disposable = await installMsalTesting(page, {
+  await installMsalTesting(page, {
     account: {
       homeAccountId: 'e2e-home',
       localAccountId: 'e2e-local',
@@ -68,12 +69,61 @@ test('protected page', async ({ page }) => {
     },
     tokenUrl: '/test-token',
   });
-  await page.goto('/protected');
-  await disposable.dispose();
+  await page.goto('/');
+  await page.goto('/protected'); // Directly load a protected route after navigation.
+  // The init script remains active on both navigations.
 });
 ```
 
-The helper uses `addInitScript`; it does not intercept API requests. The application's e2e provider reads `window.__msalAngularTester` at bootstrap and calls `provideMsalTesting`. The [example provider](https://github.com/ranouf/msal-angular-tester/blob/main/apps/example/src/app/auth.providers.e2e.ts) shows this. Configure Angular CLI `fileReplacements` for a dedicated e2e build, as in [angular.json](https://github.com/ranouf/msal-angular-tester/blob/main/angular.json). The production build uses [the real provider](https://github.com/ranouf/msal-angular-tester/blob/main/apps/example/src/app/auth.providers.ts). The repository's `npm run check:production` scans the built production JavaScript for test code markers.
+The init script remains active for every navigation on the page until `disposable.dispose()` is called. Call `dispose()` only when you want to simulate a page without the test scenario. The helper does not intercept API requests.
+
+Create a dedicated e2e provider that reads the scenario at application bootstrap:
+
+```ts
+import { provideMsalTesting, type TokenSource } from 'msal-angular-tester';
+
+declare global {
+  interface Window {
+    __msalAngularTester?: {
+      account?: import('@azure/msal-browser').AccountInfo;
+      token?: string;
+      tokenUrl?: string;
+    };
+  }
+}
+
+const scenario = window.__msalAngularTester;
+const tokenSource: TokenSource = scenario?.tokenUrl
+  ? { url: scenario.tokenUrl }
+  : (scenario?.token ?? 'example-token');
+export const authProviders = [provideMsalTesting({ account: scenario?.account, tokenSource })];
+```
+
+Keep the normal provider real and replace its file only in an e2e Angular configuration:
+
+```json
+"e2e": {
+  "fileReplacements": [
+    {
+      "replace": "apps/example/src/app/auth.providers.ts",
+      "with": "apps/example/src/app/auth.providers.e2e.ts"
+    }
+  ]
+}
+```
+
+Adapt the paths to your app. See the working [example provider](https://github.com/ranouf/msal-angular-tester/blob/main/apps/example/src/app/auth.providers.e2e.ts), [Angular configuration](https://github.com/ranouf/msal-angular-tester/blob/main/angular.json), and [real provider](https://github.com/ranouf/msal-angular-tester/blob/main/apps/example/src/app/auth.providers.ts). The repository's `npm run check:production` scans the production JavaScript for test code markers.
+
+With `tokenUrl: '/test-token'`, the application fetches a token from your test host when MSAL acquires one. For example, the [sample test host](https://github.com/ranouf/msal-angular-tester/blob/main/scripts/test-api.mjs) responds with a fixture token:
+
+```js
+if (request.url === '/test-token') {
+  response.writeHead(200, { 'content-type': 'text/plain' });
+  response.end('signed-by-test-host');
+}
+```
+
+Its sample API accepts that fixture value. For an API that validates JWT signatures, have the test host issue a signed token that the API trusts. The package neither signs nor validates tokens.
 
 ## Supported client methods
 
