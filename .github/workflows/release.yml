@@ -67,6 +67,15 @@ jobs:
       - run: npm run check:package
       - run: npm run test:types
       - run: npm test
+      - run: npm run test:example
+      - run: npm run test:angular-example
+      - run: npm run build:example
+      - run: npm run check:production
+      - run: npm run build:angular-example
+      - run: npm run check:production:angular-example
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm run test:e2e:angular-example
       - name: Tag validated release
         if: steps.release.outputs.tag_exists != 'true'
         env:
@@ -98,7 +107,6 @@ jobs:
           done
           echo "msal-angular-tester@$RELEASE_VERSION is not visible on npm" >&2
           exit 1
-      - run: npx playwright install --with-deps chromium
       - run: npm run test:public-consumer -- "${{ steps.release.outputs.version }}"
       - name: Create GitHub release
         env:

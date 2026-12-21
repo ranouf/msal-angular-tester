@@ -61,6 +61,44 @@
           "options": { "tsConfig": "apps/example/tsconfig.spec.json" }
         }
       }
+    },
+    "angular-example": {
+      "projectType": "application",
+      "root": "examples/angular",
+      "sourceRoot": "examples/angular/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "examples/angular/src/main.ts",
+            "tsConfig": "examples/angular/tsconfig.app.json",
+            "index": "examples/angular/src/index.html"
+          },
+          "configurations": {
+            "production": { "outputHashing": "all" },
+            "development": {},
+            "e2e": {
+              "fileReplacements": [
+                {
+                  "replace": "examples/angular/src/app/auth.providers.ts",
+                  "with": "examples/angular/src/app/auth.providers.e2e.ts"
+                }
+              ]
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": { "e2e": { "buildTarget": "angular-example:build:e2e" } },
+          "defaultConfiguration": "e2e"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": { "tsConfig": "examples/angular/tsconfig.spec.json" }
+        }
+      }
     }
   }
 }
