@@ -105,7 +105,8 @@ import { MsalService } from '@azure/msal-angular';
 @Component({ selector: 'app-root', standalone: true, template: 'consumer' }) class App {}
 void bootstrapApplication(App, { providers: [provideMsalTesting({account:createTestAccount()}), MsalService] });
 void [installMsalTesting, MsalTester];
-async function checkConsumerTypes(page: Page, account: AccountInfo): Promise<void> {
+async function checkConsumerTypes(page: Page, account: AccountInfo, tester: MsalTester): Promise<void> {
+  tester.setAccounts([account], account);
   const disposable: Disposable = await installMsalTesting(page, { account, token: 'test-token' });
   await disposable.dispose();
 }

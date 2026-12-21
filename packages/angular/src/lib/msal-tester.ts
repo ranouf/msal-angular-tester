@@ -79,6 +79,12 @@ export class MsalTester {
   isLoggedOut(): void {
     this.client.setTestAccount(null);
   }
+  setAccounts(
+    accounts: AccountInfo[],
+    activeAccount: AccountInfo | null = accounts[0] ?? null,
+  ): void {
+    this.client.setTestAccounts(accounts, activeAccount);
+  }
   loginSucceeds(account: AccountInfo = createTestAccount()): void {
     this.client.setLoginOutcome(account);
   }
@@ -133,8 +139,14 @@ export class TestPublicClientApplication {
   }
 
   setTestAccount(account: AccountInfo | null): void {
-    this.accounts = account ? [account] : [];
-    this.setActiveAccount(account);
+    this.setTestAccounts(account ? [account] : [], account);
+  }
+  setTestAccounts(
+    accounts: AccountInfo[],
+    activeAccount: AccountInfo | null = accounts[0] ?? null,
+  ): void {
+    this.accounts = [...accounts];
+    this.setActiveAccount(activeAccount);
   }
   setLoginOutcome(outcome: AccountInfo | Error): void {
     this.loginOutcome = outcome;
@@ -283,6 +295,7 @@ export class TestPublicClientApplication {
   }
   setActiveAccount(account: AccountInfo | null): void {
     this.activeAccount = account;
+    this.cachedToken = undefined;
     this.emit(EventType.ACTIVE_ACCOUNT_CHANGED, null, account);
   }
   addEventCallback(callback: EventCallbackFunction): string {

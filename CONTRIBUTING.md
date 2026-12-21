@@ -4,7 +4,7 @@ Discuss large public API changes in an issue before implementation.
 
 ## Setup and checks
 
-Use Node 24 and npm 11. Run `npm ci` from the repository root. The library is in `packages/angular`; the working Angular sample is in `apps/example`.
+Use Node 24 and npm 11. Run `npm ci` from the repository root. Install the .NET 10 SDK to run the Angular + .NET example. The library is in `packages/angular`; the working examples are in `apps/example`, `examples/angular`, and `examples/angular-dotnet`.
 
 Run the same checks as the PR workflow:
 
@@ -22,6 +22,16 @@ npm run build:example
 npm run check:production
 npx playwright install chromium
 npm run test:e2e
+npm run test:angular-example
+npm run build:angular-example
+npm run check:production:angular-example
+npm run test:e2e:angular-example
+npm run build:dotnet-example
+npm run test:dotnet-example
+npm run test:angular-dotnet-example
+npm run build:angular-dotnet-example
+npm run check:production:angular-dotnet-example
+npm run test:e2e:angular-dotnet-example
 ```
 
 Run package and consumer checks in sequence because both use `dist/msal-angular-tester`. The consumer installs the packed package in a fresh Angular app. See [testing](docs/TESTING.md) for the purpose of each gate.

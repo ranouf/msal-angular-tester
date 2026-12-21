@@ -10,31 +10,71 @@
 
 Test an Angular application that uses the real `MsalService`, `MsalGuard`, `MsalInterceptor`, `MsalBroadcastService`, and `MsalRedirectComponent`, without contacting Microsoft Entra ID. The package replaces only the `MSAL_INSTANCE` injection token with a programmable `IPublicClientApplication` implementation.
 
+## Contents
+
+- [Why this package](#why-this-package)
+- [Compatibility](#compatibility)
+- [Quick start](#quick-start)
+- [Unit test scenarios](#unit-test-scenarios)
+- [Playwright](#playwright)
+- [Public API](#public-api)
+- [FAQ and troubleshooting](#faq-and-troubleshooting)
+- [Limits](#limits)
+- [Development and release](#development-and-release)
+
+## Why this package
+
+Keep your application's MSAL Angular wiring in tests: the real guard decides whether a route opens, the real interceptor attaches a token, and the real broadcast service receives events. You control accounts and token outcomes through `MsalTester`, or supply a page scenario before navigation through the Playwright helper. The test client makes no call to Microsoft Entra ID. The repository includes a tested [Angular-only example](https://github.com/ranouf/msal-angular-tester/tree/main/examples/angular) and an [Angular + .NET example](https://github.com/ranouf/msal-angular-tester/tree/main/examples/angular-dotnet) with a real JWT bearer API.
+
 ## Compatibility
 
-| Package                      | Supported range                   |
-| ---------------------------- | --------------------------------- |
-| Angular core, common, router | 22.x                              |
-| `@azure/msal-angular`        | 6.x                               |
-| `@azure/msal-browser`        | 5.17+                             |
-| `playwright-core`            | ^1.66, optional for `/playwright` |
+| Package                      | Supported range                       |
+| ---------------------------- | ------------------------------------- |
+| Angular core, common, router | `^22.0.0`                             |
+| `@azure/msal-angular`        | `^6.0.0`                              |
+| `@azure/msal-browser`        | `^5.17.0`                             |
+| `playwright-core`            | `^1.66.0`, optional for `/playwright` |
+| Node.js                      | `>=22.14.0` (Node 24 in CI)           |
 
 MSAL Angular 6 supports Angular 22. MSAL Angular 5 belongs to the Angular 19–21 support line and is not claimed by this release.
 
-## Install
+## Quick start
 
 ```sh
 npm install -D msal-angular-tester
 ```
 
-Install the peer packages used by your application as usual. The package ships no MSAL service replacement.
-
-## Unit tests
+Your application keeps its existing Angular and MSAL peer packages. Configure the real `MsalService` with a test instance in a unit test:
 
 ```ts
 import { TestBed } from '@angular/core/testing';
-import { MsalService, MsalBroadcastService, MsalGuard, MsalInterceptor } from '@azure/msal-angular';
+import { MsalService } from '@azure/msal-angular';
 import { provideMsalTesting, MsalTester } from 'msal-angular-tester';
+
+it('has a test account', () => {
+  TestBed.configureTestingModule({ providers: [provideMsalTesting(), MsalService] });
+  const tester = TestBed.inject(MsalTester);
+  tester.isLoggedIn();
+  tester.acquireTokenSucceeds('test-token');
+  expect(TestBed.inject(MsalService).instance.getAllAccounts()).toHaveLength(1);
+});
+```
+
+Keep this setup in test code only. For browser tests, see [Playwright](#playwright) and the dedicated e2e provider below.
+
+## Unit test scenarios
+
+`MsalTester` provides `isLoggedIn(account?)`, `isLoggedOut()`, `setAccounts(accounts, activeAccount?)`, `loginSucceeds(account?)`, `loginFails(error?)`, `acquireTokenSucceeds(tokenSource)`, `acquireTokenRequiresInteraction()`, `acquireTokenFails(error)`, `tokenExpires()`, and `logoutSucceeds()`.
+
+`createTestAccount(overrides?)` and `createAuthenticationResult(account?, overrides?)` make typed MSAL values. The default account and token are fake and have no authentication value.
+
+`tokenSource` can be a literal string, a sync or async function returning a string, or `{ url: string }`. The URL is fetched when a token is acquired and its response body is used as the token. Your test host can issue a signed token for an API that validates it; this package neither signs nor validates tokens.
+
+The following snippets are independent unit tests. They assume the [quick-start TestBed setup](#quick-start) and the relevant Angular testing imports. For guard and interceptor tests, configure the real MSAL Angular providers as follows (from the [working integration test](https://github.com/ranouf/msal-angular-tester/blob/main/examples/angular/src/app/msal-integration.spec.ts)):
+
+```ts
+@Component({ standalone: true, template: 'Private page' })
+class PrivatePage {}
 
 TestBed.configureTestingModule({
   providers: [
@@ -42,20 +82,122 @@ TestBed.configureTestingModule({
     MsalService,
     MsalBroadcastService,
     MsalGuard,
-    MsalInterceptor,
-    // Keep your application's MSAL_GUARD_CONFIG and MSAL_INTERCEPTOR_CONFIG.
+    { provide: MSAL_GUARD_CONFIG, useValue: { interactionType: InteractionType.Popup } },
+    {
+      provide: MSAL_INTERCEPTOR_CONFIG,
+      useValue: {
+        interactionType: InteractionType.Popup,
+        protectedResourceMap: new Map([['/api/private', ['api.read']]]),
+      },
+    },
+    { provide: HTTP_INTERCEPTORS, useClass: MsalInterceptor, multi: true },
+    provideHttpClient(withInterceptorsFromDi()),
+    provideHttpClientTesting(),
+    provideRouter([{ path: 'private', component: PrivatePage, canActivate: [MsalGuard] }]),
   ],
 });
-const tester = TestBed.inject(MsalTester);
-tester.isLoggedIn();
-tester.acquireTokenSucceeds('test-token');
 ```
 
-`MsalTester` provides `isLoggedIn(account?)`, `isLoggedOut()`, `loginSucceeds(account?)`, `loginFails(error?)`, `acquireTokenSucceeds(tokenSource)`, `acquireTokenRequiresInteraction()`, `acquireTokenFails(error)`, `tokenExpires()`, and `logoutSucceeds()`.
+Import those symbols from `@azure/msal-angular`, `@azure/msal-browser`, `@angular/common/http`, `@angular/common/http/testing`, and `@angular/router` as in the linked test. Each scenario below is covered by a repository test with the real MSAL Angular classes. In snippets using `service`, set `const service = TestBed.inject(MsalService)` in that test.
 
-`createTestAccount(overrides?)` and `createAuthenticationResult(account?, overrides?)` make typed MSAL values. The default account and token are fake and have no authentication value.
+### Protected route: signed in or signed out
 
-`tokenSource` can be a literal string, a sync or async function returning a string, or `{ url: string }`. The URL is fetched when a token is acquired and its response body is used as the token. Your test host can issue a signed token for an API that validates it; this package neither signs nor validates tokens.
+Register a route with `canActivate: [MsalGuard]` and `MSAL_GUARD_CONFIG` in the test. Then test both paths:
+
+```ts
+it('opens the route for a signed-in account', async () => {
+  const tester = TestBed.inject(MsalTester);
+  tester.isLoggedIn();
+  expect(await TestBed.inject(Router).navigateByUrl('/private')).toBe(true);
+});
+
+it('starts login for a signed-out account', async () => {
+  const tester = TestBed.inject(MsalTester);
+  tester.isLoggedOut();
+  const login = vi.spyOn(TestBed.inject(MsalService), 'loginPopup');
+  await TestBed.inject(Router).navigateByUrl('/private');
+  expect(login).toHaveBeenCalled();
+});
+```
+
+See the [guard unit tests](https://github.com/ranouf/msal-angular-tester/blob/main/examples/angular/src/app/msal-integration.spec.ts).
+
+### Interceptor: attach a token only to protected requests
+
+Configure the real `MsalInterceptor` with a `protectedResourceMap` entry for `/api/private`, and use Angular's `HttpTestingController`:
+
+```ts
+tester.isLoggedIn();
+tester.acquireTokenSucceeds('test-token');
+const http = TestBed.inject(HttpClient);
+const controller = TestBed.inject(HttpTestingController);
+const request = firstValueFrom(http.get('/api/private'));
+await new Promise((resolve) => setTimeout(resolve, 0));
+const privateRequest = controller.expectOne('/api/private');
+expect(privateRequest.request.headers.get('Authorization')).toBe('Bearer test-token');
+privateRequest.flush({ ok: true });
+await request;
+```
+
+The [interceptor unit test](https://github.com/ranouf/msal-angular-tester/blob/main/examples/angular/src/app/msal-integration.spec.ts) also checks that an unprotected request has no authorization header.
+
+### Failed login, expired token, and interaction required
+
+```ts
+tester.loginFails(new Error('denied'));
+await expect(firstValueFrom(service.loginPopup())).rejects.toThrow('denied');
+
+tester.isLoggedIn();
+let generation = 0;
+tester.acquireTokenSucceeds(() => `token-${++generation}`);
+const request = { scopes: ['api.read'] };
+expect((await firstValueFrom(service.acquireTokenSilent(request))).accessToken).toBe('token-1');
+tester.tokenExpires();
+expect((await firstValueFrom(service.acquireTokenSilent(request))).accessToken).toBe('token-2');
+tester.acquireTokenRequiresInteraction();
+await expect(firstValueFrom(service.acquireTokenSilent(request))).rejects.toBeInstanceOf(
+  InteractionRequiredAuthError,
+);
+```
+
+See the [login and token tests](https://github.com/ranouf/msal-angular-tester/blob/main/packages/angular/src/lib/msal-tester.spec.ts).
+
+### Popup, redirect, multiple accounts, and logout
+
+```ts
+const first = createTestAccount({ homeAccountId: 'first', username: 'first@example.invalid' });
+const second = createTestAccount({ homeAccountId: 'second', username: 'second@example.invalid' });
+tester.setAccounts([first, second], first);
+expect(service.instance.getAllAccounts()).toHaveLength(2);
+service.instance.setActiveAccount(second);
+expect(
+  (await firstValueFrom(service.acquireTokenSilent({ scopes: ['api.read'] }))).account,
+).toEqual(second);
+
+tester.loginSucceeds(first);
+expect((await firstValueFrom(service.loginPopup())).account).toEqual(first);
+await service.instance.loginRedirect();
+expect((await service.instance.handleRedirectPromise())?.account).toEqual(first);
+await firstValueFrom(service.logoutPopup());
+expect(service.instance.getAllAccounts()).toHaveLength(0);
+```
+
+`setAccounts` replaces the test account list and defaults the active account to the first item. Changing the active account clears the cached test token. The [account and redirect tests](https://github.com/ranouf/msal-angular-tester/blob/main/packages/angular/src/lib/msal-tester.spec.ts) and [logout test](https://github.com/ranouf/msal-angular-tester/blob/main/packages/angular/src/lib/msal-tester.spec.ts) cover these calls.
+
+### Broadcast events
+
+```ts
+const events: string[] = [];
+const subscription = TestBed.inject(MsalBroadcastService).inProgress$.subscribe((status) =>
+  events.push(status),
+);
+tester.loginSucceeds();
+await firstValueFrom(service.loginPopup());
+expect(events.at(-1)).toBe(InteractionStatus.None);
+subscription.unsubscribe();
+```
+
+The [event test](https://github.com/ranouf/msal-angular-tester/blob/main/packages/angular/src/lib/msal-tester.spec.ts) also verifies MSAL's event order. `MsalBroadcastService` is the real service from `@azure/msal-angular`.
 
 ## Playwright
 
@@ -133,6 +275,47 @@ if (request.url === '/test-token') {
 
 Its sample API accepts that fixture value. For an API that validates JWT signatures, have the test host issue a signed token that the API trusts. The package neither signs nor validates tokens.
 
+For a real role check, the [Angular + .NET example](https://github.com/ranouf/msal-angular-tester/tree/main/examples/angular-dotnet) starts ASP.NET Core on Kestrel. Its test host signs a short-lived JWT for `tokenUrl`, and the API's real `JwtBearer` handler validates it:
+
+```ts
+const testAccount = {
+  homeAccountId: 'reader-home',
+  localAccountId: 'reader-local',
+  environment: 'login.microsoftonline.com',
+  tenantId: 'example-tenant',
+  username: 'reader@example.invalid',
+  idTokenClaims: {},
+};
+await installMsalTesting(page, {
+  account: testAccount,
+  tokenUrl: '/test-token?role=Reader',
+});
+await page.goto('/protected');
+const [response] = await Promise.all([
+  page.waitForResponse((item) => item.url().includes('/api/admin')),
+  page.getByRole('button', { name: 'Call admin API' }).click(),
+]);
+expect(response.status()).toBe(403);
+```
+
+See the [tested Reader and Admin browser scenarios](https://github.com/ranouf/msal-angular-tester/blob/main/examples/angular-dotnet/angular/e2e/api.spec.ts). They make normal HTTP requests without `page.route`.
+
+## Public API
+
+| Export                                             | Entry point                      | Purpose                                                           |
+| -------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------- |
+| `provideMsalTesting(options?)`                     | `msal-angular-tester`            | Replace only `MSAL_INSTANCE` and provide `MsalTester` in test DI. |
+| `MsalTester`                                       | `msal-angular-tester`            | Set account, login, token, expiry, and logout scenarios.          |
+| `createTestAccount(overrides?)`                    | `msal-angular-tester`            | Create a typed `AccountInfo` fixture.                             |
+| `createAuthenticationResult(account?, overrides?)` | `msal-angular-tester`            | Create a typed `AuthenticationResult` fixture.                    |
+| `createTestPublicClientApplication(options?)`      | `msal-angular-tester`            | Create the programmable client directly when DI is not needed.    |
+| `TestPublicClientApplication`                      | `msal-angular-tester`            | Programmable `IPublicClientApplication` test implementation.      |
+| `MsalTestingOptions`, `TokenSource`                | `msal-angular-tester`            | Type configuration and token sources.                             |
+| `installMsalTesting(page, options)`                | `msal-angular-tester/playwright` | Install a page init script; returns `Promise<Disposable>`.        |
+| `PlaywrightMsalOptions`                            | `msal-angular-tester/playwright` | Type the page account, token, or token URL.                       |
+
+`MsalTester` methods: `isLoggedIn(account?)` replaces the account list with one account; `isLoggedOut()` clears it; `setAccounts(accounts, activeAccount?)` supplies multiple accounts; `loginSucceeds(account?)` and `loginFails(error?)` choose login results; `acquireTokenSucceeds(source)`, `acquireTokenRequiresInteraction()`, and `acquireTokenFails(error)` choose token results; `tokenExpires()` invalidates the cached token; `logoutSucceeds()` leaves logout on its default successful path. The returned `Disposable` removes the Playwright init script when you explicitly call `dispose()`.
+
 ## Supported client methods
 
 `initialize`, `initializeWrapperLibrary`, `handleRedirectPromise`, popup and redirect login/logout/token acquisition, `acquireTokenSilent`, `ssoSilent`, account listing and lookup, active account access, event callback registration, account storage event toggles, logger access, navigation client setter, and configuration access. Unknown methods throw an explicit `not supported by msal-angular-tester` error.
@@ -143,9 +326,22 @@ MSAL Browser 5 removed `LOGIN_START` and `LOGIN_FAILURE`; the test client emits 
 
 Both tools provide controllable authentication outcomes. This package targets Angular dependency injection and its real guard/interceptor/broadcast services, and includes a Playwright bootstrap helper. `msal-react-tester` targets React unit tests.
 
+## FAQ and troubleshooting
+
+**The browser test loses its account after `page.reload()` or a second `page.goto`.** Install the scenario before the first navigation and leave its init script installed. `addInitScript` runs at every navigation. Call `dispose()` only to stop injecting the scenario on later navigations.
+
+**The test provider appears in the production bundle.** Keep `provideMsalTesting` in a dedicated e2e provider file and select it only through the e2e `fileReplacements` configuration. The normal provider must use the real MSAL Browser client. The repository's production scans demonstrate this boundary for both examples.
+
+**TypeScript reports incompatible `AccountInfo` types.** The package declares `@azure/msal-browser` as a peer dependency in the `^5.17.0` range. Check `npm ls @azure/msal-browser` and align the application's MSAL Browser major version with that range. The CI consumer installs its own MSAL Browser copy and compiles public package types in strict mode.
+
+**A method throws `not supported by msal-angular-tester`.** Only the methods listed above are simulated. Open an issue with the MSAL method, a minimal test, and the package and MSAL versions if your application needs another method.
+
+**An API rejects the test token.** Literal tokens are opaque fixtures. For an API with JWT validation, use a test host that signs tokens with a key trusted by that API's test validation configuration, as in the [Angular + .NET example](https://github.com/ranouf/msal-angular-tester/tree/main/examples/angular-dotnet). The package does not sign or validate tokens.
+
 ## Limits
 
 - Never include the test provider in a production build.
+- The test client does not call Microsoft Entra ID and does not store real credentials.
 - Tokens are opaque strings. No signing or validation is performed.
 - Redirect simulation resolves in the same JavaScript context; no browser navigation occurs.
 - Account storage events do not use cross-tab browser storage.
