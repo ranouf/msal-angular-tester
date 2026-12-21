@@ -2,6 +2,10 @@
 
 All notable changes follow semantic versioning.
 
+## Unreleased
+
+- Accept Playwright 1.66 `Page.addInitScript` results in `installMsalTesting` while retaining strict type compatibility with the application's MSAL Browser peer dependency.
+
 ## 1.2.4 — 2026-12-18
 
 - Fix installation of the published package in the independent release consumer check.

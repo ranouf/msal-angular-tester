@@ -16,14 +16,15 @@ The Playwright test starts the sample and a local test API. It injects a fake ac
 
 ## Validation gates
 
-| Command                                                | What it verifies                                                                 |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| `npm run format:check` and `npm run lint`              | Formatting and static rules                                                      |
-| `npm run build` and `npm run check:package`            | Angular Package Format output, exports, metadata, and package contents           |
-| `node --test tests/release-version.test.mjs`           | The NtumUI version formula and release edge cases                                |
-| `npm test` and `npm run test:example`                  | Testing client and sample unit behavior                                          |
-| `npm run test:consumer`                                | Package installed in a new Angular application, independent of workspace aliases |
-| `npm run build:example` and `npm run check:production` | Production sample builds without the e2e test provider                           |
-| `npm run test:e2e`                                     | Real guard and interceptor behavior in Chromium                                  |
+| Command                                                | What it verifies                                                                                               |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `npm run format:check` and `npm run lint`              | Formatting and static rules                                                                                    |
+| `npm run build` and `npm run check:package`            | Angular Package Format output, exports, metadata, and package contents                                         |
+| `npm run test:types`                                   | Strict compatibility with the current Playwright `Page` and MSAL `AccountInfo`                                 |
+| `node --test tests/release-version.test.mjs`           | The NtumUI version formula and release edge cases                                                              |
+| `npm test` and `npm run test:example`                  | Testing client and sample unit behavior                                                                        |
+| `npm run test:consumer`                                | Packed package and Playwright helper compile in a new Angular application with its own MSAL Browser dependency |
+| `npm run build:example` and `npm run check:production` | Production sample builds without the e2e test provider                                                         |
+| `npm run test:e2e`                                     | Real guard and interceptor behavior in Chromium                                                                |
 
 The [CI workflow](../.github/workflows/ci.yml) runs these checks for every PR and tests three supported combinations of MSAL Angular and MSAL Browser. After publication, the [release workflow](../.github/workflows/release.yml) installs the actual public npm version into an independent consumer and builds it.
