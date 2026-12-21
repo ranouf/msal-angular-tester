@@ -38,4 +38,11 @@ The Playwright test starts the sample and a local test API. It injects a fake ac
 
 For the NuGet package, run `dotnet pack packages/dotnet/MsalAngularTester.AspNetCore.csproj --configuration Release --output artifacts`, then restore and build `tests/dotnet-consumer/Consumer.csproj`. That consumer installs the packed `.nupkg` from `artifacts` and compiles against its public API. The real API integration suite covers missing, invalid, role-restricted, endpoint-issued, multi-role, Entra-claim, expired, and named-profile tokens; Playwright reaches the same API through browser HTTP requests.
 
+To verify the published package on .NET 11, use a separate package cache and nuget.org as the only source:
+
+```sh
+dotnet restore tests/dotnet-consumer/Consumer.csproj --force --source https://api.nuget.org/v3/index.json --packages artifacts/public-net11 -p:TargetFramework=net11.0
+dotnet build tests/dotnet-consumer/Consumer.csproj --configuration Release --no-restore -p:TargetFramework=net11.0
+```
+
 The [CI workflow](../.github/workflows/ci.yml) runs these checks for every PR, with a separate NuGet package job, a job for each example, and three supported combinations of MSAL Angular and MSAL Browser. The [npm release workflow](../.github/workflows/release.yml) runs both examples before npm publication and builds an independent public npm consumer. The [NuGet release workflow](../.github/workflows/publish-nuget.yml) also runs the Angular + .NET browser checks, then builds an independent consumer against the public NuGet version.
